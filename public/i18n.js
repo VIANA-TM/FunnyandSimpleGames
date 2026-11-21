@@ -1,5 +1,10 @@
 const I18N = {
   fa: {
+    appTitle: 'بازی‌های ساده',
+    homeSubtitle: 'یک بازی را انتخاب کن:',
+    backHome: '← لیست بازی‌ها',
+    soldiersTitle: 'نبرد سربازان',
+    soldiersDesc: 'چیدن سربازها در جدول ۸×۸ و شلیک به زمین حریف',
     title: 'نبرد سربازان',
     langSwitch: 'EN',
     intro: 'سربازانِت رو روی زمین شطرنجی بچین و به محدودهٔ حریف شلیک کن. هر کس اول همهٔ سربازهای حریف رو بزنه، برنده‌ست.',
@@ -31,6 +36,11 @@ const I18N = {
     alreadyShot: 'این خانه قبلاً بمباران شده است',
   },
   en: {
+    appTitle: 'Funny Games',
+    homeSubtitle: 'Choose a game to play:',
+    backHome: '← All Games',
+    soldiersTitle: 'Soldiers Battle',
+    soldiersDesc: 'Place soldiers on an 8×8 grid and bomb enemy territory',
     title: 'Soldiers Battle',
     langSwitch: 'فا',
     intro: 'Place your soldiers on the grid and bomb the opponent’s territory. First to eliminate all enemy soldiers wins.',
@@ -76,8 +86,13 @@ function applyLang() {
   document.documentElement.lang = currentLang;
   document.documentElement.dir = currentLang === 'fa' ? 'rtl' : 'ltr';
 
-  document.getElementById('app-title').textContent = t('title');
+  const isHome = document.getElementById('screen-home')?.classList.contains('active');
+  document.getElementById('app-title').textContent = isHome ? t('appTitle') : t('title');
   document.getElementById('lang-switch').textContent = t('langSwitch');
+  document.getElementById('home-subtitle').textContent = t('homeSubtitle');
+  document.getElementById('game-soldiers-title').textContent = t('soldiersTitle');
+  document.getElementById('game-soldiers-desc').textContent = t('soldiersDesc');
+  document.getElementById('btn-back-home').textContent = t('backHome');
   document.getElementById('intro-text').textContent = t('intro');
   document.getElementById('mode-solo').textContent = t('modeSolo');
   document.getElementById('mode-pvp').textContent = t('modePvp');

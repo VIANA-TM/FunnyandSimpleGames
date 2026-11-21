@@ -4,10 +4,24 @@
 window.addEventListener('DOMContentLoaded', () => {
   resetGame();
   setMode('solo');
+  showScreen('screen-home');
   applyLang();
 
   document.getElementById('lang-switch').addEventListener('click', () => {
     setLang(currentLang === 'fa' ? 'en' : 'fa');
+  });
+
+  document.getElementById('game-soldiers').addEventListener('click', () => {
+    resetGame();
+    setMode('solo');
+    showScreen('screen-start');
+    applyLang();
+  });
+
+  document.getElementById('btn-back-home').addEventListener('click', () => {
+    resetGame();
+    showScreen('screen-home');
+    applyLang();
   });
 
   document.getElementById('mode-solo').addEventListener('click', () => setMode('solo'));
@@ -19,7 +33,8 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-restart').addEventListener('click', () => {
     resetGame();
     setMode('solo');
-    showScreen('screen-start');
+    showScreen('screen-home');
+    applyLang();
   });
 
   if (window.Telegram?.WebApp) {

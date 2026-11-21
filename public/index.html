@@ -2,28 +2,44 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Soldiers Battle</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Funny Games</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="app">
     <header>
-      <h1 id="app-title">نبرد سربازان</h1>
-      <button id="lang-switch" class="lang-btn" type="button">EN</button>
+      <h1 id="app-title">بازی‌های ساده</h1>
+      <button id="lang-switch" class="lang-btn" type="button" aria-label="تغییر زبان">EN</button>
     </header>
 
-    <!-- صفحهٔ شروع و انتخاب حالت -->
-    <section id="screen-start" class="screen active">
+    <!-- صفحهٔ اصلی: لیست عمودی بازی‌ها -->
+    <section id="screen-home" class="screen active">
+      <p id="home-subtitle" class="intro">یک بازی را انتخاب کن:</p>
+      <div id="games-list" class="games-list">
+        <button id="game-soldiers" class="game-card" type="button" aria-label="نبرد سربازان">
+          <span class="game-card-icon" aria-hidden="true">🪖</span>
+          <span class="game-card-body">
+            <strong id="game-soldiers-title" class="game-card-title">نبرد سربازان</strong>
+            <small id="game-soldiers-desc" class="game-card-desc">چیدن سربازها در جدول ۸×۸ و شلیک به زمین حریف</small>
+          </span>
+          <span class="game-card-arrow" aria-hidden="true">›</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- صفحهٔ شروع و انتخاب حالت بازی نبرد سربازان -->
+    <section id="screen-start" class="screen">
+      <button id="btn-back-home" class="btn-back" type="button">← لیست بازی‌ها</button>
       <p id="intro-text" class="intro"></p>
 
       <div class="mode-selector">
-        <button id="mode-solo" class="mode-btn active" type="button"></button>
-        <button id="mode-pvp" class="mode-btn" type="button"></button>
+        <button id="mode-solo" class="mode-btn active" type="button">تک‌نفره (ضد ربات)</button>
+        <button id="mode-pvp" class="mode-btn" type="button">دونفره (روی یک دستگاه)</button>
       </div>
 
-      <button id="btn-start" class="btn-primary" type="button"></button>
+      <button id="btn-start" class="btn-primary" type="button">شروع بازی</button>
     </section>
 
     <!-- صفحهٔ چیدن سربازها -->
@@ -32,8 +48,8 @@
       <p id="place-info" class="info"></p>
       <div id="player-board" class="board"></div>
       <div class="place-actions">
-        <button id="btn-random-place" class="btn-secondary" type="button"></button>
-        <button id="btn-ready" class="btn-primary" type="button" disabled></button>
+        <button id="btn-random-place" class="btn-secondary" type="button">چیدمان تصادفی</button>
+        <button id="btn-ready" class="btn-primary" type="button" disabled>آماده‌ام!</button>
       </div>
     </section>
 
@@ -57,7 +73,7 @@
     <!-- صفحهٔ پایان -->
     <section id="screen-over" class="screen">
       <h2 id="result-text" class="result"></h2>
-      <button id="btn-restart" class="btn-primary" type="button"></button>
+      <button id="btn-restart" class="btn-primary" type="button">بازی دوباره</button>
     </section>
   </div>
 
