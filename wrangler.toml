@@ -1,0 +1,13 @@
+name = "tg-battle-app"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# اگر خواستی امتیاز یا وضعیت بازی را در KV ذخیره کنی، بعداً از داشبورد یا CLI یک KV Namespace بساز
+# و id آن را اینجا بگذار:
+# [[kv_namespaces]]
+# binding = "GAME_KV"
+# id = "YOUR_KV_NAMESPACE_ID"

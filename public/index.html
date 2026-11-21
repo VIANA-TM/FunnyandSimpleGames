@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Soldiers Battle</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1 id="app-title">نبرد سربازان</h1>
+      <button id="lang-switch" class="lang-btn" type="button">EN</button>
+    </header>
+
+    <!-- صفحهٔ شروع و انتخاب حالت -->
+    <section id="screen-start" class="screen active">
+      <p id="intro-text" class="intro"></p>
+
+      <div class="mode-selector">
+        <button id="mode-solo" class="mode-btn active" type="button"></button>
+        <button id="mode-pvp" class="mode-btn" type="button"></button>
+      </div>
+
+      <button id="btn-start" class="btn-primary" type="button"></button>
+    </section>
+
+    <!-- صفحهٔ چیدن سربازها -->
+    <section id="screen-place" class="screen">
+      <p id="place-turn-banner" class="turn-banner"></p>
+      <p id="place-info" class="info"></p>
+      <div id="player-board" class="board"></div>
+      <div class="place-actions">
+        <button id="btn-random-place" class="btn-secondary" type="button"></button>
+        <button id="btn-ready" class="btn-primary" type="button" disabled></button>
+      </div>
+    </section>
+
+    <!-- صفحهٔ نبرد (صفحه خودت بالا، صفحه رقیب پایین با اسکرول) -->
+    <section id="screen-battle" class="screen">
+      <p id="battle-info" class="info battle-sticky-info"></p>
+
+      <div class="boards-stack">
+        <div class="board-container">
+          <h3 id="player-label"></h3>
+          <div id="player-board-battle" class="board"></div>
+        </div>
+
+        <div class="board-container">
+          <h3 id="enemy-label"></h3>
+          <div id="enemy-board" class="board"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- صفحهٔ پایان -->
+    <section id="screen-over" class="screen">
+      <h2 id="result-text" class="result"></h2>
+      <button id="btn-restart" class="btn-primary" type="button"></button>
+    </section>
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="game.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
