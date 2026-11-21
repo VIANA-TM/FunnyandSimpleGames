@@ -1,4 +1,4 @@
-name = 'FunnyandSimpleGames'
+name = "funnyandsimplegames"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
