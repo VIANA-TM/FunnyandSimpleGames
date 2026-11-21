@@ -9,73 +9,168 @@
 </head>
 <body>
   <div class="app">
-    <header>
-      <h1 id="app-title">بازی‌های ساده</h1>
+    <header class="topbar">
+      <h1 id="app-title">لیست بازی‌ها</h1>
       <button id="lang-switch" class="lang-btn" type="button" aria-label="تغییر زبان">EN</button>
     </header>
 
-    <!-- صفحهٔ اصلی: لیست عمودی بازی‌ها -->
+    <!-- صفحهٔ ۱: صفحهٔ اصلی و لیست عمودی بازی‌ها -->
     <section id="screen-home" class="screen active">
-      <p id="home-subtitle" class="intro">یک بازی را انتخاب کن:</p>
-      <div id="games-list" class="games-list">
-        <button id="game-soldiers" class="game-card" type="button" aria-label="نبرد سربازان">
-          <span class="game-card-icon" aria-hidden="true">🪖</span>
-          <span class="game-card-body">
-            <strong id="game-soldiers-title" class="game-card-title">نبرد سربازان</strong>
-            <small id="game-soldiers-desc" class="game-card-desc">چیدن سربازها در جدول ۸×۸ و شلیک به زمین حریف</small>
+      <p id="home-subtitle" class="subtitle">یک بازی را انتخاب کن</p>
+      <div class="games-list">
+        <button id="game-soldiers" class="game-row" type="button" aria-label="نبرد سربازان">
+          <span class="game-icon" aria-hidden="true">🪖</span>
+          <span class="game-info">
+            <strong id="game-soldiers-title" class="game-title">نبرد سربازان</strong>
+            <small id="game-soldiers-desc" class="game-desc">چیدمان تاکتیکی ۶ سرباز در زمین ۴×۴</small>
           </span>
-          <span class="game-card-arrow" aria-hidden="true">›</span>
+          <span class="game-chevron" aria-hidden="true">‹</span>
+        </button>
+
+        <div class="game-row disabled" aria-disabled="true">
+          <span class="game-icon" aria-hidden="true">⭕</span>
+          <span class="game-info">
+            <strong id="game-xo-title" class="game-title">دوز بازی</strong>
+            <small id="game-xo-desc" class="game-desc">به‌زودی اضافه می‌شود</small>
+          </span>
+          <span id="badge-soon-1" class="soon-badge">به‌زودی</span>
+        </div>
+
+        <div class="game-row placeholder" aria-hidden="true">
+          <span class="game-icon">🎲</span>
+          <span class="game-info">
+            <strong id="game-slot-title" class="game-title">بازی بعدی در راه است...</strong>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- صفحهٔ ۲: منوی حالت‌های نبرد سربازان -->
+    <section id="screen-modes" class="screen">
+      <button id="btn-back-home" class="btn-back" type="button">→ لیست بازی‌ها</button>
+
+      <div class="game-hero">
+        <span class="hero-icon" aria-hidden="true">🪖</span>
+        <div>
+          <h2 id="hero-title">نبرد سربازان</h2>
+          <p id="hero-desc">حالت بازی را انتخاب کن</p>
+        </div>
+      </div>
+
+      <div class="modes-list">
+        <button id="mode-bot" class="mode-card active" type="button">
+          <span class="mode-icon" aria-hidden="true">🤖</span>
+          <span class="mode-text">
+            <strong id="mode-bot-title">تک‌نفره با بات</strong>
+            <small id="mode-bot-desc">مبارزه با هوش مصنوعی (۱۰ فرصت شلیک)</small>
+          </span>
+          <span class="mode-arrow" aria-hidden="true">‹</span>
+        </button>
+
+        <button id="mode-friend" class="mode-card locked" type="button" disabled>
+          <span class="mode-icon" aria-hidden="true">👥</span>
+          <span class="mode-text">
+            <strong id="mode-friend-title">دونفره با دوست</strong>
+            <small id="mode-friend-desc">فعلاً غیرفعال است</small>
+          </span>
+          <span id="lock-badge-1" class="lock-badge">غیرفعال</span>
+        </button>
+
+        <button id="mode-random" class="mode-card locked" type="button" disabled>
+          <span class="mode-icon" aria-hidden="true">🌐</span>
+          <span class="mode-text">
+            <strong id="mode-random-title">دونفره با یک غریبه رندوم</strong>
+            <small id="mode-random-desc">فعلاً غیرفعال است</small>
+          </span>
+          <span id="lock-badge-2" class="lock-badge">غیرفعال</span>
         </button>
       </div>
     </section>
 
-    <!-- صفحهٔ شروع و انتخاب حالت بازی نبرد سربازان -->
-    <section id="screen-start" class="screen">
-      <button id="btn-back-home" class="btn-back" type="button">← لیست بازی‌ها</button>
-      <p id="intro-text" class="intro"></p>
-
-      <div class="mode-selector">
-        <button id="mode-solo" class="mode-btn active" type="button">تک‌نفره (ضد ربات)</button>
-        <button id="mode-pvp" class="mode-btn" type="button">دونفره (روی یک دستگاه)</button>
-      </div>
-
-      <button id="btn-start" class="btn-primary" type="button">شروع بازی</button>
-    </section>
-
-    <!-- صفحهٔ چیدن سربازها -->
+    <!-- صفحهٔ ۳: چیدمان ۶ سرباز در زمین ۴×۴ با Drag & Drop -->
     <section id="screen-place" class="screen">
-      <p id="place-turn-banner" class="turn-banner"></p>
-      <p id="place-info" class="info"></p>
-      <div id="player-board" class="board"></div>
-      <div class="place-actions">
+      <div class="place-header">
+        <button id="btn-back-modes" class="btn-back" type="button">→ تغییر حالت</button>
+        <span id="place-counter" class="counter-pill">۰ از ۶ سرباز</span>
+      </div>
+
+      <p id="place-guide" class="guide-text">کارت سرباز را بکش و در خانه‌های ۴×۴ رها کن (یا روی کارت و سپس خانه بزن)</p>
+
+      <!-- نوار افقی ۱۰ نوع سرباز قابل درگ -->
+      <div id="roster-strip" class="roster-strip" aria-label="لیست سربازها"></div>
+
+      <!-- زمین شطرنجی ۴×۴ -->
+      <div id="place-board" class="board board-4x4"></div>
+
+      <div class="place-footer">
         <button id="btn-random-place" class="btn-secondary" type="button">چیدمان تصادفی</button>
-        <button id="btn-ready" class="btn-primary" type="button" disabled>آماده‌ام!</button>
+        <button id="btn-clear-place" class="btn-ghost" type="button">پاک کردن</button>
       </div>
+      <button id="btn-start-battle" class="btn-primary" type="button" disabled>شروع نبرد</button>
     </section>
 
-    <!-- صفحهٔ نبرد (صفحه خودت بالا، صفحه رقیب پایین با اسکرول) -->
+    <!-- صفحهٔ ۴: نبرد (زمین خودم بالا، زمین حریف پایین) -->
     <section id="screen-battle" class="screen">
-      <p id="battle-info" class="info battle-sticky-info"></p>
+      <div class="hud-bar">
+        <div class="hud-box">
+          <span id="hud-my-score-label" class="hud-label">امتیاز شما</span>
+          <strong id="hud-my-score" class="hud-val">0</strong>
+        </div>
+        <div class="hud-box center">
+          <span id="hud-shots-label" class="hud-label">شلیک باقیمانده</span>
+          <strong id="hud-shots" class="hud-val">10</strong>
+        </div>
+        <div class="hud-box">
+          <span id="hud-ai-score-label" class="hud-label">امتیاز حریف</span>
+          <strong id="hud-ai-score" class="hud-val">0</strong>
+        </div>
+      </div>
 
-      <div class="boards-stack">
-        <div class="board-container">
-          <h3 id="player-label"></h3>
-          <div id="player-board-battle" class="board"></div>
+      <p id="battle-status" class="status-banner"></p>
+
+      <div class="battle-stack">
+        <div class="board-block">
+          <div class="board-head">
+            <h3 id="my-board-title">زمین شما (قفل‌شده)</h3>
+            <span id="my-alive-badge" class="alive-badge">۶ / ۶ زنده</span>
+          </div>
+          <div id="my-battle-board" class="board board-4x4 locked-board"></div>
         </div>
 
-        <div class="board-container">
-          <h3 id="enemy-label"></h3>
-          <div id="enemy-board" class="board"></div>
+        <div class="board-block">
+          <div class="board-head">
+            <h3 id="enemy-board-title">زمین حریف (برای شلیک روی خانه بزن)</h3>
+            <span id="enemy-alive-badge" class="alive-badge enemy">۶ / ۶ زنده</span>
+          </div>
+          <div id="enemy-battle-board" class="board board-4x4"></div>
         </div>
       </div>
     </section>
 
-    <!-- صفحهٔ پایان -->
+    <!-- صفحهٔ پایان بازی -->
     <section id="screen-over" class="screen">
-      <h2 id="result-text" class="result"></h2>
-      <button id="btn-restart" class="btn-primary" type="button">بازی دوباره</button>
+      <div class="result-card">
+        <div id="result-emoji" class="result-emoji">🏆</div>
+        <h2 id="result-title" class="result-title"></h2>
+        <p id="result-reason" class="result-reason"></p>
+        <div class="final-scores">
+          <div>
+            <span id="final-my-label">امتیاز شما</span>
+            <strong id="final-my-score">0</strong>
+          </div>
+          <div>
+            <span id="final-ai-label">امتیاز حریف</span>
+            <strong id="final-ai-score">0</strong>
+          </div>
+        </div>
+        <button id="btn-play-again" class="btn-primary" type="button">بازی دوباره</button>
+        <button id="btn-over-home" class="btn-secondary" type="button">بازگشت به لیست بازی‌ها</button>
+      </div>
     </section>
   </div>
+
+  <!-- المان شناور هنگام Drag لمسی در موبایل -->
+  <div id="drag-ghost" class="drag-ghost" hidden></div>
 
   <script src="i18n.js"></script>
   <script src="game.js"></script>

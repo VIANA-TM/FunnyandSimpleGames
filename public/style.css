@@ -1,73 +1,585 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --surface-soft: #eef2f9;
+  --text: #182230;
+  --muted: #64748b;
+  --border: #d7e0ec;
+  --primary: #2563eb;
+  --primary-soft: #eff6ff;
+  --cell-even: #e2e8f0;
+  --cell-odd: #f8fafc;
+  --soldier-bg: #dcfce7;
+  --soldier-border: #22c55e;
+  --hit-bg: #fee2e2;
+  --hit-border: #ef4444;
+}
+
+html, body {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Arial, sans-serif;
+  min-height: 100vh;
+  font-size: 14px;
+}
+
+.app {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 14px 14px 36px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.topbar h1 {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.lang-btn {
+  padding: 6px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.screen { display: none; }
+.screen.active { display: block; }
+
+.subtitle {
+  color: var(--muted);
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+/* ---------- صفحه ۱: لیست عمودی بازی‌ها ---------- */
 .games-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
-.game-card {
+.game-row {
   width: 100%;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 16px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
   color: var(--text);
   text-align: inherit;
   cursor: pointer;
   font-family: inherit;
-  transition: border-color 0.15s, transform 0.1s;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  transition: transform 0.1s, border-color 0.15s;
 }
 
-.game-card:hover {
+.game-row:not(.disabled):not(.placeholder):active {
+  transform: scale(0.99);
   border-color: var(--primary);
 }
 
-.game-card:active {
-  transform: scale(0.99);
+.game-row.disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
-.game-card-icon {
+.game-row.placeholder {
+  opacity: 0.45;
+  border-style: dashed;
+  cursor: default;
+  box-shadow: none;
+}
+
+.game-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 24px;
   flex-shrink: 0;
 }
 
-.game-card-body {
+.game-info {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  flex: 1;
+  gap: 3px;
 }
 
-.game-card-title {
-  font-size: 16px;
+.game-title {
+  font-size: 15px;
   font-weight: 700;
 }
 
-.game-card-desc {
+.game-desc {
   font-size: 12px;
   color: var(--muted);
-  line-height: 1.5;
 }
 
-.game-card-arrow {
-  font-size: 20px;
+.game-chevron {
+  font-size: 22px;
   color: var(--muted);
 }
 
+.soon-badge, .lock-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+
+/* ---------- صفحه ۲: انتخاب حالت ---------- */
 .btn-back {
-  background: transparent;
+  background: none;
   border: none;
-  color: var(--muted);
+  color: var(--primary);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   font-family: inherit;
   padding: 4px 0;
   margin-bottom: 10px;
 }
 
-.btn-back:hover {
+.game-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.hero-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  background: var(--primary-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+
+.game-hero h2 {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.game-hero p {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.modes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mode-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1.5px solid var(--primary);
+  border-radius: 14px;
   color: var(--text);
+  text-align: inherit;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.mode-card.locked {
+  border-color: var(--border);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.mode-icon {
+  font-size: 22px;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mode-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mode-text strong { font-size: 14px; }
+.mode-text small { font-size: 12px; color: var(--muted); }
+.mode-arrow { font-size: 22px; color: var(--primary); }
+
+/* ---------- صفحه ۳: چیدمان و کارت‌های سرباز ---------- */
+.place-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.counter-pill {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 800;
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #bfdbfe;
+}
+
+.guide-text {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 10px;
+  line-height: 1.6;
+}
+
+.roster-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px 10px;
+  margin-bottom: 10px;
+}
+
+.soldier-card {
+  position: relative;
+  min-width: 72px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 6px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: grab;
+  user-select: none;
+  flex-shrink: 0;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04);
+}
+
+.soldier-card.selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.card-pts {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  background: #fef3c7;
+  color: #92400e;
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+
+.card-icon { font-size: 22px; margin-top: 4px; }
+.card-name { font-size: 11px; font-weight: 700; text-align: center; }
+
+/* ---------- جدول ۴×۴ ---------- */
+.board-4x4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 6px;
+  background: var(--surface);
+  padding: 8px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border);
+  aspect-ratio: 1;
+  width: 100%;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
+.cell {
+  position: relative;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.08s, border-color 0.12s, background 0.12s;
+}
+
+.cell.even { background: var(--cell-even); }
+.cell.odd  { background: var(--cell-odd); }
+.cell.drag-over {
+  border: 2px dashed var(--primary);
+  background: var(--primary-soft);
+}
+
+.cell.has-soldier {
+  background: var(--soldier-bg);
+  border-color: var(--soldier-border);
+}
+
+.cell-badge {
+  position: absolute;
+  top: 4px;
+  left: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.9);
+  color: #1e293b;
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+.cell-emoji { font-size: 24px; line-height: 1.1; }
+.cell-label { font-size: 10px; font-weight: 700; color: #14532d; margin-top: 2px; }
+
+.place-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px 0 10px;
+}
+
+.btn-primary, .btn-secondary, .btn-ghost {
+  width: 100%;
+  padding: 13px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: inherit;
+  border: none;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.btn-primary:disabled {
+  background: #cbd5e1;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  padding: 10px;
+}
+
+.btn-ghost {
+  background: var(--surface-soft);
+  color: var(--muted);
+  padding: 10px;
+}
+
+/* ---------- صفحه ۴: نبرد و ضربدرهای مشکی/قرمز ---------- */
+.hud-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.hud-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 6px;
+  text-align: center;
+}
+
+.hud-box.center {
+  background: var(--primary-soft);
+  border-color: #bfdbfe;
+}
+
+.hud-label { display: block; font-size: 11px; color: var(--muted); }
+.hud-val { font-size: 18px; font-weight: 800; color: var(--text); }
+
+.status-banner {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.battle-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.board-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.board-head h3 { font-size: 14px; font-weight: 800; }
+
+.alive-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #dcfce7;
+  color: #166534;
+}
+
+.alive-badge.enemy {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.locked-board .cell { cursor: default; }
+
+.cell.hit-red {
+  background: var(--hit-bg);
+  border-color: var(--hit-border);
+}
+
+.cell.enemy-revealed {
+  background: #fef3c7;
+  border-color: #f59e0b;
+}
+
+.cell.miss-black {
+  background: #cbd5e1;
+}
+
+.x-mark {
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.x-mark.black {
+  color: #0f172a;
+}
+
+.x-mark.red {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(239, 68, 68, 0.28);
+  color: #dc2626;
+  font-size: 30px;
+}
+
+/* ---------- صفحه پایان ---------- */
+.result-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 24px 18px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.result-emoji { font-size: 48px; }
+.result-title { font-size: 20px; font-weight: 800; }
+.result-reason { font-size: 13px; color: var(--muted); }
+
+.final-scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 6px 0;
+}
+
+.final-scores div {
+  background: var(--surface-soft);
+  padding: 12px;
+  border-radius: 12px;
+}
+
+.final-scores span { display: block; font-size: 12px; color: var(--muted); }
+.final-scores strong { font-size: 22px; font-weight: 800; }
+
+/* ---------- Ghost & Toast ---------- */
+.drag-ghost {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 2000;
+  background: var(--surface);
+  border: 2px solid var(--primary);
+  border-radius: 12px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 22px;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+}
+
+.toast {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1e293b;
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 1500;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  white-space: nowrap;
 }

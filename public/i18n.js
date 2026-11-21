@@ -1,85 +1,126 @@
+const SOLDIER_TYPES = [
+  { id: 'private',   points: 1,  icon: '🪖', fa: 'سرباز صفر',   en: 'Private' },
+  { id: 'scout',     points: 2,  icon: '🧭', fa: 'دیده‌بان',    en: 'Scout' },
+  { id: 'engineer',  points: 3,  icon: '🛠️', fa: 'مهندس',       en: 'Engineer' },
+  { id: 'medic',     points: 4,  icon: '⛑️', fa: 'امدادیار',    en: 'Medic' },
+  { id: 'sniper',    points: 5,  icon: '🎯', fa: 'تک‌تیرانداز', en: 'Sniper' },
+  { id: 'commando',  points: 6,  icon: '🗡️', fa: 'تکاور',       en: 'Commando' },
+  { id: 'sergeant',  points: 7,  icon: '🎖️', fa: 'سرگروهبان',   en: 'Sergeant' },
+  { id: 'lieutenant',points: 8,  icon: '⚔️', fa: 'ستوان',       en: 'Lieutenant' },
+  { id: 'commander', points: 9,  icon: '🛡️', fa: 'فرمانده',     en: 'Commander' },
+  { id: 'general',   points: 10, icon: '👑', fa: 'ژنرال',       en: 'General' },
+];
+
 const I18N = {
   fa: {
-    appTitle: 'بازی‌های ساده',
-    homeSubtitle: 'یک بازی را انتخاب کن:',
-    backHome: '← لیست بازی‌ها',
-    soldiersTitle: 'نبرد سربازان',
-    soldiersDesc: 'چیدن سربازها در جدول ۸×۸ و شلیک به زمین حریف',
-    title: 'نبرد سربازان',
     langSwitch: 'EN',
-    intro: 'سربازانِت رو روی زمین شطرنجی بچین و به محدودهٔ حریف شلیک کن. هر کس اول همهٔ سربازهای حریف رو بزنه، برنده‌ست.',
-    modeSolo: 'تک‌نفره (ضد ربات)',
-    modePvp: 'دونفره (روی یک دستگاه)',
-    btnStart: 'شروع بازی',
+    homeTitle: 'لیست بازی‌ها',
+    homeSubtitle: 'یک بازی را انتخاب کن',
+    soldiersTitle: 'نبرد سربازان',
+    soldiersDesc: 'چیدمان تاکتیکی ۶ سرباز در زمین ۴×۴',
+    xoTitle: 'دوز بازی',
+    xoDesc: 'به‌زودی اضافه می‌شود',
+    soonBadge: 'به‌زودی',
+    slotTitle: 'بازی بعدی در راه است...',
+    backHome: '→ لیست بازی‌ها',
+    backModes: '→ تغییر حالت',
+    heroDesc: 'حالت بازی را انتخاب کن',
+    modeBotTitle: 'تک‌نفره با بات',
+    modeBotDesc: 'مبارزه با هوش مصنوعی (۱۰ فرصت شلیک)',
+    modeFriendTitle: 'دونفره با دوست',
+    modeFriendDesc: 'فعلاً غیرفعال است',
+    modeRandomTitle: 'دونفره با یک غریبه رندوم',
+    modeRandomDesc: 'فعلاً غیرفعال است',
+    lockBadge: 'غیرفعال',
+    placeCounter: (n, max) => `${n} از ${max} سرباز`,
+    placeGuide: 'کارت سرباز را بکش و روی خانه ۴×۴ رها کن (برای جابه‌جایی هم می‌توانی بکشی یا ضربه بزنی)',
     btnRandom: 'چیدمان تصادفی',
-    placeBannerP1: 'نوبت بازیکن ۱ برای چیدن سربازها',
-    placeBannerP2: 'نوبت بازیکن ۲ برای چیدن سربازها (گوشی رو بده به نفر دوم)',
-    placeInfoCount: (n, total) => `${n} از ${total} سرباز چیده شد`,
-    btnReady: 'آماده‌ام!',
-    btnReadyP2: 'ثبت چیدمان و شروع نبرد',
-    btnReadyDisabled: 'اول همهٔ سربازها رو بچین',
-    turnPlayerSolo: 'نوبت توست — پایین صفحه روی زمین رقیب بزن',
-    turnEnemySolo: 'نوبت ربات...',
-    turnP1: 'نوبت بازیکن ۱ — پایین صفحه روی زمین رقیب بزن',
-    turnP2: 'نوبت بازیکن ۲ — پایین صفحه روی زمین رقیب بزن',
-    hit: 'اصابت کرد! 💥',
-    miss: 'خطا خورد! 💧',
-    enemyHit: 'یکی از سربازهات زده شد! 💥',
-    enemyMiss: 'بمب رقیب خطا زد 💧',
-    enemyLabel: 'زمین رقیب (آدمک‌ها مخفی‌اند)',
-    playerLabel: 'زمین خودت',
-    winSolo: 'بردی! 🎉',
-    loseSolo: 'باختی! 😢',
-    winP1: 'بازیکن ۱ برنده شد! 🎉',
-    winP2: 'بازیکن ۲ برنده شد! 🎉',
-    btnRestart: 'بازی دوباره',
-    alreadyShot: 'این خانه قبلاً بمباران شده است',
+    btnClear: 'پاک کردن',
+    btnStartBattle: 'شروع نبرد',
+    btnStartBattleNeed: (left) => `${left} سرباز دیگر بچین`,
+    hudMyScore: 'امتیاز شما',
+    hudShots: 'شلیک باقیمانده',
+    hudAiScore: 'امتیاز حریف',
+    myBoardTitle: 'زمین شما (قفل‌شده)',
+    enemyBoardTitle: 'زمین حریف (روی یک خانه شلیک کن)',
+    aliveCount: (alive, total) => `${alive} / ${total} زنده`,
+    turnYour: 'نوبت شماست — به زمین حریف شلیک کن',
+    turnAi: 'حریف در حال هدف‌گیری است...',
+    toastHitEnemy: (name, pts) => `اصابت! ${name} حریف حذف شد (+${pts} امتیاز)`,
+    toastMissEnemy: 'شلیک شما به خانه خالی خورد',
+    toastAiHit: (name, pts) => `حریف ${name} شما را زد! (+${pts} امتیاز برای حریف)`,
+    toastAiMiss: 'شلیک حریف خطا رفت',
+    toastAlreadyShot: 'قبلاً به این خانه شلیک کرده‌ای',
+    toastFull: 'ظرفیت ۶ سرباز تکمیل است',
+    winAllKilled: 'بردی! همه سربازان حریف را نابود کردی',
+    loseAllKilled: 'باختی! همه سربازانت نابود شدند',
+    winByScore: 'بردی! امتیازت از حریف بیشتر شد',
+    loseByScore: 'باختی! امتیاز حریف بیشتر شد',
+    drawByScore: 'مساوی! امتیاز هر دو برابر شد',
+    playAgain: 'بازی دوباره',
+    overHome: 'بازگشت به لیست بازی‌ها',
+    ptsUnit: 'امتیاز',
   },
   en: {
-    appTitle: 'Funny Games',
-    homeSubtitle: 'Choose a game to play:',
-    backHome: '← All Games',
-    soldiersTitle: 'Soldiers Battle',
-    soldiersDesc: 'Place soldiers on an 8×8 grid and bomb enemy territory',
-    title: 'Soldiers Battle',
     langSwitch: 'فا',
-    intro: 'Place your soldiers on the grid and bomb the opponent’s territory. First to eliminate all enemy soldiers wins.',
-    modeSolo: 'Solo (vs AI)',
-    modePvp: '2 Players (Pass & Play)',
-    btnStart: 'Start Game',
-    btnRandom: 'Random Place',
-    placeBannerP1: 'Player 1: Place your soldiers',
-    placeBannerP2: 'Player 2: Place your soldiers (pass the device)',
-    placeInfoCount: (n, total) => `${n} of ${total} soldiers placed`,
-    btnReady: "I'm Ready!",
-    btnReadyP2: 'Confirm & Start Battle',
-    btnReadyDisabled: 'Place all soldiers first',
-    turnPlayerSolo: 'Your turn — tap the opponent board below',
-    turnEnemySolo: 'AI is aiming...',
-    turnP1: 'Player 1 turn — tap the opponent board below',
-    turnP2: 'Player 2 turn — tap the opponent board below',
-    hit: 'Direct hit! 💥',
-    miss: 'Missed! 💧',
-    enemyHit: 'One of your soldiers was hit! 💥',
-    enemyMiss: 'Opponent missed 💧',
-    enemyLabel: 'Opponent Board (Soldiers Hidden)',
-    playerLabel: 'Your Board',
-    winSolo: 'You Win! 🎉',
-    loseSolo: 'You Lose! 😢',
-    winP1: 'Player 1 Wins! 🎉',
-    winP2: 'Player 2 Wins! 🎉',
-    btnRestart: 'Play Again',
-    alreadyShot: 'Already bombed this cell',
+    homeTitle: 'Games List',
+    homeSubtitle: 'Choose a mini-game to play',
+    soldiersTitle: 'Soldiers Battle',
+    soldiersDesc: 'Tactical placement of 6 soldiers on a 4×4 grid',
+    xoTitle: 'Tic-Tac-Toe',
+    xoDesc: 'Coming soon',
+    soonBadge: 'Soon',
+    slotTitle: 'Next game on the way...',
+    backHome: '→ Games List',
+    backModes: '→ Change Mode',
+    heroDesc: 'Select a game mode',
+    modeBotTitle: 'Solo vs Bot',
+    modeBotDesc: 'Battle against AI (10 shots each)',
+    modeFriendTitle: '2 Players with Friend',
+    modeFriendDesc: 'Currently disabled',
+    modeRandomTitle: '2 Players Random Match',
+    modeRandomDesc: 'Currently disabled',
+    lockBadge: 'Locked',
+    placeCounter: (n, max) => `${n} of ${max} soldiers`,
+    placeGuide: 'Drag & drop soldier cards onto the 4×4 grid (drag on board to move, tap to remove)',
+    btnRandom: 'Random Setup',
+    btnClear: 'Clear',
+    btnStartBattle: 'Start Battle',
+    btnStartBattleNeed: (left) => `Place ${left} more`,
+    hudMyScore: 'Your Score',
+    hudShots: 'Shots Left',
+    hudAiScore: 'Enemy Score',
+    myBoardTitle: 'Your Board (Locked)',
+    enemyBoardTitle: 'Enemy Board (Tap a cell to fire)',
+    aliveCount: (alive, total) => `${alive} / ${total} alive`,
+    turnYour: 'Your turn — tap a cell on enemy board',
+    turnAi: 'Enemy is aiming...',
+    toastHitEnemy: (name, pts) => `Hit! Enemy ${name} eliminated (+${pts} pts)`,
+    toastMissEnemy: 'Missed! Empty cell',
+    toastAiHit: (name, pts) => `Enemy hit your ${name}! (+${pts} pts to enemy)`,
+    toastAiMiss: 'Enemy missed!',
+    toastAlreadyShot: 'Already fired at this cell',
+    toastFull: 'Maximum 6 soldiers placed',
+    winAllKilled: 'You Win! All enemy soldiers eliminated',
+    loseAllKilled: 'You Lose! All your soldiers were eliminated',
+    winByScore: 'You Win! Higher total score',
+    loseByScore: 'You Lose! Enemy scored higher',
+    drawByScore: 'Draw! Equal scores',
+    playAgain: 'Play Again',
+    overHome: 'Back to Games List',
+    ptsUnit: 'pts',
   }
 };
 
-let currentLang = (localStorage.getItem('lang') in I18N)
-  ? localStorage.getItem('lang')
-  : 'fa';
+let currentLang = (localStorage.getItem('lang') in I18N) ? localStorage.getItem('lang') : 'fa';
 
 function t(key, ...args) {
   const val = I18N[currentLang][key];
   return typeof val === 'function' ? val(...args) : val;
+}
+
+function getSoldierName(type) {
+  return currentLang === 'fa' ? type.fa : type.en;
 }
 
 function applyLang() {
@@ -87,20 +128,44 @@ function applyLang() {
   document.documentElement.dir = currentLang === 'fa' ? 'rtl' : 'ltr';
 
   const isHome = document.getElementById('screen-home')?.classList.contains('active');
-  document.getElementById('app-title').textContent = isHome ? t('appTitle') : t('title');
+  document.getElementById('app-title').textContent = isHome ? t('homeTitle') : t('soldiersTitle');
   document.getElementById('lang-switch').textContent = t('langSwitch');
+
   document.getElementById('home-subtitle').textContent = t('homeSubtitle');
   document.getElementById('game-soldiers-title').textContent = t('soldiersTitle');
   document.getElementById('game-soldiers-desc').textContent = t('soldiersDesc');
+  document.getElementById('game-xo-title').textContent = t('xoTitle');
+  document.getElementById('game-xo-desc').textContent = t('xoDesc');
+  document.getElementById('badge-soon-1').textContent = t('soonBadge');
+  document.getElementById('game-slot-title').textContent = t('slotTitle');
+
   document.getElementById('btn-back-home').textContent = t('backHome');
-  document.getElementById('intro-text').textContent = t('intro');
-  document.getElementById('mode-solo').textContent = t('modeSolo');
-  document.getElementById('mode-pvp').textContent = t('modePvp');
-  document.getElementById('btn-start').textContent = t('btnStart');
+  document.getElementById('hero-title').textContent = t('soldiersTitle');
+  document.getElementById('hero-desc').textContent = t('heroDesc');
+  document.getElementById('mode-bot-title').textContent = t('modeBotTitle');
+  document.getElementById('mode-bot-desc').textContent = t('modeBotDesc');
+  document.getElementById('mode-friend-title').textContent = t('modeFriendTitle');
+  document.getElementById('mode-friend-desc').textContent = t('modeFriendDesc');
+  document.getElementById('mode-random-title').textContent = t('modeRandomTitle');
+  document.getElementById('mode-random-desc').textContent = t('modeRandomDesc');
+  document.getElementById('lock-badge-1').textContent = t('lockBadge');
+  document.getElementById('lock-badge-2').textContent = t('lockBadge');
+
+  document.getElementById('btn-back-modes').textContent = t('backModes');
+  document.getElementById('place-guide').textContent = t('placeGuide');
   document.getElementById('btn-random-place').textContent = t('btnRandom');
-  document.getElementById('enemy-label').textContent = t('enemyLabel');
-  document.getElementById('player-label').textContent = t('playerLabel');
-  document.getElementById('btn-restart').textContent = t('btnRestart');
+  document.getElementById('btn-clear-place').textContent = t('btnClear');
+
+  document.getElementById('hud-my-score-label').textContent = t('hudMyScore');
+  document.getElementById('hud-shots-label').textContent = t('hudShots');
+  document.getElementById('hud-ai-score-label').textContent = t('hudAiScore');
+  document.getElementById('my-board-title').textContent = t('myBoardTitle');
+  document.getElementById('enemy-board-title').textContent = t('enemyBoardTitle');
+
+  document.getElementById('final-my-label').textContent = t('hudMyScore');
+  document.getElementById('final-ai-label').textContent = t('hudAiScore');
+  document.getElementById('btn-play-again').textContent = t('playAgain');
+  document.getElementById('btn-over-home').textContent = t('overHome');
 
   if (window.onLangChange) window.onLangChange();
 }
