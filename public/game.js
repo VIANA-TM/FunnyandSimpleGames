@@ -90,6 +90,7 @@ function renderRoster() {
 
     card.addEventListener('click', () => {
       state.selectedTypeId = type.id;
+      SoundFX.playCardPick();
       renderRoster();
     });
 
@@ -127,7 +128,7 @@ function renderPlaceBoard() {
             return;
           }
           state.myBoard[r][c].soldier = getSoldierById(state.selectedTypeId);
-          SoundFX.playPlace();
+          SoundFX.playCardPlace()
         }
         renderPlaceBoard();
         updatePlaceControls();
@@ -313,11 +314,11 @@ function handlePlayerShot(r, c) {
   if (cell.soldier) {
     state.aiKilled++;
     state.myScore += cell.soldier.points;
-    SoundFX.playExplosion();
+    SoundFX.playCannonHit()
     setTimeout(() => SoundFX.playScore(), 140);
     showToast(t('toastHitEnemy', getSoldierName(cell.soldier), cell.soldier.points));
   } else {
-    SoundFX.playMiss();
+    SoundFX.playCannonMiss()
     showToast(t('toastMissEnemy'));
   }
 
@@ -348,11 +349,11 @@ function handleAiShot() {
     if (cell.soldier) {
       state.myKilled++;
       state.aiScore += cell.soldier.points;
-      SoundFX.playExplosion();
+      SoundFX.playCannonHit();
       setTimeout(() => SoundFX.playScore(), 140);
       showToast(t('toastAiHit', getSoldierName(cell.soldier), cell.soldier.points));
     } else {
-      SoundFX.playMiss();
+      SoundFX.playCannonMiss()
       showToast(t('toastAiMiss'));
     }
   }
