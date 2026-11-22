@@ -72,18 +72,15 @@ function initPlacement() {
   renderPlaceBoard();
   updatePlaceControls();
 }
-
-// ---------- Roster (10 soldier types) ----------
+// ---------- Roster (10 soldier types — tap to select) ----------
 function renderRoster() {
   const strip = document.getElementById('roster-strip');
   strip.innerHTML = '';
 
   SOLDIER_TYPES.forEach(type => {
-    const card = document.createElement('div');
+    const card = document.createElement('button');
+    card.type = 'button';
     card.className = 'soldier-card' + (state.selectedTypeId === type.id ? ' selected' : '');
-    card.setAttribute('role', 'button');
-    card.setAttribute('tabindex', '0');
-    card.draggable = true;
 
     card.innerHTML = `
       <span class="card-pts">${type.points}</span>
@@ -96,69 +93,32 @@ function renderRoster() {
       renderRoster();
     });
 
-    // HTML5 Desktop Drag
-    card.addEventListener('dragstart', e => {
-      state.selectedTypeId = type.id;
-      e.dataTransfer.setData('text/plain', JSON.stringify({ source: 'roster', typeId: type.id }));
-    });
-
-    // Touch / Pointer Drag for mobile
-    enablePointerDrag(card, { source: 'roster', typeId: type.id }, type);
-
     strip.appendChild(card);
   });
 }
 
-// ---------- Placement Board (4x4) ----------
+// ---------- Placement Board (4x4 — tap to place or remove) ----------
 function renderPlaceBoard() {
   const boardEl = document.getElementById('place-board');
   boardEl.innerHTML = '';
 
   for (let r = 0; r < GRID_SIZE; r++) {
     for (let c = 0; c < GRID_SIZE; c++) {
-      const cell = document.createElement('div');
+      const cell = document.createElement('button');
+      cell.type = 'button';
       cell.className = 'cell ' + ((r + c) % 2 === 0 ? 'even' : 'odd');
-      cell.dataset.r = r;
-      cell.dataset.c = c;
 
       const soldier = state.myBoard[r][c].soldier;
       if (soldier) {
         cell.classList.add('has-soldier');
-        cell.draggable = true;
         cell.innerHTML = `
           <span class="cell-badge">${soldier.points}</span>
           <span class="cell-emoji">${soldier.icon}</span>
           <span class="cell-label">${getSoldierName(soldier)}</span>
         `;
-
-        cell.addEventListener('dragstart', e => {
-          e.dataTransfer.setData('text/plain', JSON.stringify({ source: 'board', fromR: r, fromC: c }));
-        });
-
-        enablePointerDrag(cell, { source: 'board', fromR: r, fromC: c }, soldier);
       }
 
-      // Desktop drop target
-      cell.addEventListener('dragover', e => {
-        e.preventDefault();
-        cell.classList.add('drag-over');
-      });
-      cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
-      cell.addEventListener('drop', e => {
-        e.preventDefault();
-        cell.classList.remove('drag-over');
-        try {
-          const payload = JSON.parse(e.dataTransfer.getData('text/plain'));
-          handleDropOnCell(payload, r, c);
-        } catch (err) { /* ignore */ }
-      });
-
-      // Tap fallback (tap empty cell to place selected, tap soldier to remove)
       cell.addEventListener('click', () => {
-        if (cell.dataset.justDragged === '1') {
-          cell.dataset.justDragged = '0';
-          return;
-        }
         if (state.myBoard[r][c].soldier) {
           state.myBoard[r][c].soldier = null;
         } else {
@@ -201,63 +161,6 @@ function handleDropOnCell(payload, toR, toC) {
 }
 
 // ---------- Touch / Pointer Drag & Drop ----------
-function enablePointerDrag(el, payload, soldierType) {
-  let startX = 0;
-  let startY = 0;
-  let dragging = false;
-  const ghost = document.getElementById('drag-ghost');
-
-  el.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    startX = e.clientX;
-    startY = e.clientY;
-    dragging = false;
-
-    const onMove = moveEvent => {
-      const dx = moveEvent.clientX - startX;
-      const dy = moveEvent.clientY - startY;
-      if (!dragging && Math.hypot(dx, dy) > 8) {
-        dragging = true;
-        ghost.innerHTML = `<span>${soldierType.icon}</span><small>${soldierType.points}</small>`;
-        ghost.hidden = false;
-      }
-      if (dragging) {
-        moveEvent.preventDefault();
-        ghost.style.left = `${moveEvent.clientX}px`;
-        ghost.style.top = `${moveEvent.clientY}px`;
-
-        document.querySelectorAll('#place-board .cell.drag-over').forEach(c => c.classList.remove('drag-over'));
-        const under = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY)?.closest('#place-board .cell');
-        if (under) under.classList.add('drag-over');
-      }
-    };
-
-    const onUp = upEvent => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-      ghost.hidden = true;
-      document.querySelectorAll('#place-board .cell.drag-over').forEach(c => c.classList.remove('drag-over'));
-
-      if (dragging) {
-        el.dataset.justDragged = '1';
-        const targetCell = document.elementFromPoint(upEvent.clientX, upEvent.clientY)?.closest('#place-board .cell');
-        if (targetCell) {
-          handleDropOnCell(payload, Number(targetCell.dataset.r), Number(targetCell.dataset.c));
-        } else if (payload.source === 'board') {
-          // اگر سرباز روی زمین را بیرون جدول کشید، حذف شود
-          state.myBoard[payload.fromR][payload.fromC].soldier = null;
-          renderPlaceBoard();
-          updatePlaceControls();
-        }
-      }
-    };
-
-    window.addEventListener('pointermove', onMove, { passive: false });
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-  });
-}
 
 function updatePlaceControls() {
   const placed = countPlaced(state.myBoard);

@@ -551,22 +551,7 @@ html, body {
 .final-scores strong { font-size: 22px; font-weight: 800; }
 
 /* ---------- Ghost & Toast ---------- */
-.drag-ghost {
-  position: fixed;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  z-index: 2000;
-  background: var(--surface);
-  border: 2px solid var(--primary);
-  border-radius: 12px;
-  padding: 6px 10px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 22px;
-  font-weight: 800;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
-}
+
 
 .toast {
   position: fixed;
