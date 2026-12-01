@@ -63,6 +63,10 @@ const I18N = {
     toastNeedGeneral: 'حتماً باید ۱ ژنرال در زمین قرار دهید!',
     toastUnitMaxReached: 'سقف مجاز این نیرو در این زمین پر شده است.',
     toastUnitLocked: 'این نیرو در ابعاد فعلی زمین قفل است.',
+    toastWoundedEnemy: (name) => `${name} حریف نیم‌جون شد (/)! به یک ضربه دیگر نیاز دارد`,
+    toastAiWounded: (name) => `${name} شما نیم‌جون شد (/)!`,
+    winGeneralKilled: 'بردی! ژنرال حریف از پای درآمد',
+    loseGeneralKilled: 'باختی! ژنرال تو کشته شد',
   },
   en: {
     langSwitch: 'فا',
@@ -115,6 +119,10 @@ const I18N = {
     toastNeedGeneral: 'You must place exactly 1 General on the board!',
     toastUnitMaxReached: 'Maximum limit reached for this unit.',
     toastUnitLocked: 'This unit is locked for the current board size.',
+    toastWoundedEnemy: (name) => `Enemy ${name} wounded (/)! Needs one more hit`,
+    toastAiWounded: (name) => `Your ${name} was wounded (/)!`,
+    winGeneralKilled: 'You Win! Enemy General eliminated',
+    loseGeneralKilled: 'You Lose! Your General was eliminated',
   }
 };
 
