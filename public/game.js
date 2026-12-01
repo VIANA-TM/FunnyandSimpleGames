@@ -957,3 +957,79 @@ window.onLangChange = function () {
     renderBattle();
   }
 };
+
+function closeUnitPopover() {
+  state.selectedUnitCell = null;
+  const pop = document.getElementById('unit-popover');
+  if (pop) pop.remove();
+}
+
+function getUnitOptions(unitId) {
+  const isFa = currentLang === 'fa';
+  if (unitId === 'engineer') {
+    return [
+      { mode: 'jam', label: isFa ? 'مختل‌کننده (۲×۲)' : 'Jammer (2x2)' },
+      { mode: 'mine', label: isFa ? 'تله آماری' : 'Recon Mine' },
+    ];
+  }
+  if (unitId === 'scout') {
+    return [{ mode: 'scout', label: isFa ? 'دیده‌بانی' : 'Scout Scan' }];
+  }
+  if (unitId === 'sniper') {
+    return [{ mode: 'sniper', label: isFa ? 'شلیک تک‌تیرانداز' : 'Sniper Shot' }];
+  }
+  if (unitId === 'ranger') {
+    return [{ mode: 'ranger', label: isFa ? 'حرکت / فداکاری' : 'Move / Sacrifice' }];
+  }
+  return [];
+}
+
+function showUnitPopover(r, c, cellEl, unitId) {
+  closeUnitPopover();
+  const options = getUnitOptions(unitId);
+  if (!options.length) return;
+
+  state.selectedUnitCell = { r, c };
+  renderBattle();
+
+  const targetCell =
+    document.querySelector(`#my-battle-board .cell[data-r="${r}"][data-c="${c}"]`) || cellEl;
+  if (!targetCell) return;
+
+  const pop = document.createElement('div');
+  pop.id = 'unit-popover';
+  pop.className = 'unit-popover';
+
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'unit-popover-btn';
+    btn.textContent = opt.label;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.activeMode = opt.mode;
+      state.selectedRanger = opt.mode === 'ranger' ? { r, c } : null;
+      state.selectedSniper = opt.mode === 'sniper';
+      closeUnitPopover();
+      renderBattle();
+    });
+    pop.appendChild(btn);
+  });
+
+  document.body.appendChild(pop);
+
+  const rect = targetCell.getBoundingClientRect();
+  const popRect = pop.getBoundingClientRect();
+  let left = rect.right + 6;
+  let top = rect.top;
+
+  if (left + popRect.width > window.innerWidth - 8) {
+    left = Math.max(8, rect.left - popRect.width - 6);
+  }
+  if (top + popRect.height > window.innerHeight - 8) {
+    top = Math.max(8, window.innerHeight - popRect.height - 8);
+  }
+
+  pop.style.left = `${Math.round(left)}px`;
+  pop.style.top = `${Math.round(top)}px`;
+}
