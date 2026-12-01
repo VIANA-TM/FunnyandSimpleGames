@@ -179,6 +179,94 @@ const state = {
   toastTimer: null,
 };
 
+// =====================================================
+//  Step 2: 2-HP System, Medic Buffs & General Rule
+// =====================================================
+function isAdjacentCell(r1, c1, r2, c2) {
+  const dr = Math.abs(r1 - r2);
+  const dc = Math.abs(c1 - c2);
+  return (dr === 1 && dc === 0) || (dr === 0 && dc === 1);
+}
+
+function recalculateBoardHealth(board) {
+  const size = board.length;
+  const medics = [];
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const cell = board[r][c];
+      if (cell.soldier && cell.soldier.id === 'medic' && !cell.dead) {
+        medics.push({ r, c });
+      }
+    }
+  }
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const cell = board[r][c];
+      if (!cell.soldier) {
+        cell.maxHp = 0;
+        cell.hp = 0;
+        cell.wounded = false;
+        cell.dead = false;
+        continue;
+      }
+
+      const prevMaxHp = cell.maxHp || 1;
+      const prevHp = cell.hp !== undefined ? cell.hp : prevMaxHp;
+      const damageTaken = cell.dead
+        ? prevMaxHp
+        : Math.max(0, prevMaxHp - prevHp);
+
+      const hasMedicNeighbor = medics.some(m => isAdjacentCell(m.r, m.c, r, c));
+      const newMaxHp = hasMedicNeighbor ? 2 : 1;
+      const newHp = Math.max(0, newMaxHp - damageTaken);
+
+      cell.maxHp = newMaxHp;
+      cell.hp = newHp;
+      cell.dead = newHp <= 0;
+      cell.wounded = !cell.dead && cell.hp < cell.maxHp;
+    }
+  }
+}
+
+function initBattleHealth(board) {
+  for (let r = 0; r < board.length; r++) {
+    for (let c = 0; c < board[r].length; c++) {
+      const cell = board[r][c];
+      cell.shot = false;
+      cell.wounded = false;
+      cell.dead = false;
+      cell.maxHp = cell.soldier ? 1 : 0;
+      cell.hp = cell.soldier ? 1 : 0;
+    }
+  }
+  recalculateBoardHealth(board);
+}
+
+function countAliveUnits(board) {
+  let alive = 0;
+  for (let r = 0; r < board.length; r++) {
+    for (let c = 0; c < board[r].length; c++) {
+      const cell = board[r][c];
+      if (cell.soldier && !cell.dead) alive++;
+    }
+  }
+  return alive;
+}
+
+function isGeneralAlive(board) {
+  for (let r = 0; r < board.length; r++) {
+    for (let c = 0; c < board[r].length; c++) {
+      const cell = board[r][c];
+      if (cell.soldier && cell.soldier.id === 'general' && !cell.dead) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function createEmptyBoard() {
   const size = getCurrentConfig().size;
   return Array.from({ length: size }, () =>
