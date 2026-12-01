@@ -484,9 +484,13 @@ function clearMyBoard() {
 
 // ---------- Battle Phase ----------
 function startBattle() {
-  if (countPlaced(state.myBoard) !== REQUIRED_SOLDIERS) return;
+  const validation = validateRosterBeforeStart(state.myBoard);
+  if (!validation.valid) return;
 
   fillRandomBoard(state.aiBoard);
+  initBattleHealth(state.myBoard);
+  initBattleHealth(state.aiBoard);
+
   state.phase = 'battle';
   state.turn = 'player';
   state.myShotsLeft = MAX_SHOTS;
@@ -502,14 +506,21 @@ function startBattle() {
 }
 
 function renderBattle() {
+  const cfg = getCurrentConfig();
+  const myAlive = countAliveUnits(state.myBoard);
+  const aiAlive = countAliveUnits(state.aiBoard);
+
+  state.myKilled = cfg.totalUnits - myAlive;
+  state.aiKilled = cfg.totalUnits - aiAlive;
+
   document.getElementById('hud-my-score').textContent = state.myScore;
   document.getElementById('hud-shots').textContent = state.myShotsLeft;
   document.getElementById('hud-ai-score').textContent = state.aiScore;
 
   document.getElementById('my-alive-badge').textContent =
-    t('aliveCount', REQUIRED_SOLDIERS - state.myKilled, REQUIRED_SOLDIERS);
+    t('aliveCount', myAlive, cfg.totalUnits);
   document.getElementById('enemy-alive-badge').textContent =
-    t('aliveCount', REQUIRED_SOLDIERS - state.aiKilled, REQUIRED_SOLDIERS);
+    t('aliveCount', aiAlive, cfg.totalUnits);
 
   document.getElementById('battle-status').textContent =
     state.turn === 'player' ? t('turnYour') : t('turnAi');
@@ -520,46 +531,51 @@ function renderBattle() {
 
 function renderBattleGrid(containerId, board, isEnemy) {
   const el = document.getElementById(containerId);
+  const size = board.length;
   el.innerHTML = '';
 
-  for (let r = 0; r < GRID_SIZE; r++) {
-    for (let c = 0; c < GRID_SIZE; c++) {
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
       const cell = document.createElement('div');
       cell.className = 'cell ' + ((r + c) % 2 === 0 ? 'even' : 'odd');
       const data = board[r][c];
 
       if (!isEnemy) {
-        // زمین خودم: سربازهای خودم دیده می‌شوند؛ شلیک‌های حریف ضربدر قرمز یا مشکی می‌خورند
-        if (data.soldier) {
+        if (data.soldier && !data.dead) {
           cell.classList.add('has-soldier');
           cell.innerHTML = `
-            <span class="cell-badge">${data.soldier.points}</span>
+            <span class="cell-badge">${data.hp}/${data.maxHp}</span>
             <span class="cell-emoji">${data.soldier.icon}</span>
           `;
-        }
-        if (data.shot) {
-          if (data.soldier) {
-            cell.classList.add('hit-red');
-            cell.innerHTML += `<span class="x-mark red">✖</span>`;
-          } else {
-            cell.classList.add('miss-black');
-            cell.innerHTML = `<span class="x-mark black">✖</span>`;
+          if (data.wounded) {
+            cell.classList.add('wounded-cell');
+            cell.innerHTML += `<span class="slash-mark">/</span>`;
           }
+        } else if (data.dead && data.soldier) {
+          cell.classList.add('hit-red');
+          cell.innerHTML = `
+            <span class="cell-emoji">${data.soldier.icon}</span>
+            <span class="x-mark red">✖</span>
+          `;
+        } else if (data.shot) {
+          cell.classList.add('miss-black');
+          cell.innerHTML = `<span class="x-mark black">✖</span>`;
         }
       } else {
-        // زمین حریف: مخفی است؛ اگر شلیک شود و سرباز باشد فقط همان سرباز رو می‌شود
-        if (data.shot) {
-          if (data.soldier) {
-            cell.classList.add('enemy-revealed');
-            cell.innerHTML = `
-              <span class="cell-badge">+${data.soldier.points}</span>
-              <span class="cell-emoji">${data.soldier.icon}</span>
-              <span class="cell-label">${getSoldierName(data.soldier)}</span>
-            `;
-          } else {
-            cell.classList.add('miss-black');
-            cell.innerHTML = `<span class="x-mark black">✖</span>`;
-          }
+        if (data.dead && data.soldier) {
+          cell.classList.add('enemy-revealed', 'hit-red');
+          cell.innerHTML = `
+            <span class="cell-badge">+${data.soldier.points}</span>
+            <span class="cell-emoji">${data.soldier.icon}</span>
+            <span class="cell-label">${getSoldierName(data.soldier)}</span>
+            <span class="x-mark red">✖</span>
+          `;
+        } else if (data.wounded) {
+          cell.classList.add('wounded-cell');
+          cell.innerHTML = `<span class="slash-mark">/</span>`;
+        } else if (data.shot) {
+          cell.classList.add('miss-black');
+          cell.innerHTML = `<span class="x-mark black">✖</span>`;
         } else {
           cell.classList.add('targetable');
           cell.addEventListener('click', () => handlePlayerShot(r, c));
@@ -571,27 +587,53 @@ function renderBattleGrid(containerId, board, isEnemy) {
   }
 }
 
+function applyShotToBoard(board, r, c) {
+  const cell = board[r][c];
+  if (!cell.soldier || cell.dead) {
+    cell.shot = true;
+    return { outcome: 'miss', unit: null };
+  }
+
+  cell.shot = true;
+  cell.hp = Math.max(0, (cell.hp || 1) - 1);
+
+  if (cell.hp <= 0) {
+    cell.dead = true;
+    cell.wounded = false;
+    const killedUnit = cell.soldier;
+    if (killedUnit.id === 'medic') {
+      recalculateBoardHealth(board);
+    }
+    return { outcome: 'killed', unit: killedUnit };
+  }
+
+  cell.wounded = true;
+  return { outcome: 'wounded', unit: cell.soldier };
+}
+
 function handlePlayerShot(r, c) {
   if (state.phase !== 'battle' || state.turn !== 'player') return;
   if (state.myShotsLeft <= 0) return;
 
   const cell = state.aiBoard[r][c];
-  if (cell.shot) {
+  if (cell.shot || cell.dead) {
     showToast(t('toastAlreadyShot'));
     return;
   }
 
-  cell.shot = true;
   state.myShotsLeft--;
+  const result = applyShotToBoard(state.aiBoard, r, c);
 
-  if (cell.soldier) {
-    state.aiKilled++;
-    state.myScore += cell.soldier.points;
-    SoundFX.playCannonHit()
+  if (result.outcome === 'killed') {
+    state.myScore += result.unit.points;
+    SoundFX.playCannonHit();
     setTimeout(() => SoundFX.playScore(), 140);
-    showToast(t('toastHitEnemy', getSoldierName(cell.soldier), cell.soldier.points));
+    showToast(t('toastHitEnemy', getSoldierName(result.unit), result.unit.points));
+  } else if (result.outcome === 'wounded') {
+    SoundFX.playCannonHit();
+    showToast(t('toastWoundedEnemy', getSoldierName(result.unit)));
   } else {
-    SoundFX.playCannonMiss()
+    SoundFX.playCannonMiss();
     showToast(t('toastMissEnemy'));
   }
 
@@ -607,26 +649,30 @@ function handleAiShot() {
   if (state.phase !== 'battle') return;
 
   const targets = [];
-  for (let r = 0; r < GRID_SIZE; r++) {
-    for (let c = 0; c < GRID_SIZE; c++) {
-      if (!state.myBoard[r][c].shot) targets.push([r, c]);
+  for (let r = 0; r < state.myBoard.length; r++) {
+    for (let c = 0; c < state.myBoard[r].length; c++) {
+      const cell = state.myBoard[r][c];
+      if (!cell.dead && !(cell.shot && !cell.soldier)) {
+        targets.push([r, c]);
+      }
     }
   }
 
   if (targets.length > 0 && state.aiShotsLeft > 0) {
     const [r, c] = targets[Math.floor(Math.random() * targets.length)];
-    const cell = state.myBoard[r][c];
-    cell.shot = true;
     state.aiShotsLeft--;
+    const result = applyShotToBoard(state.myBoard, r, c);
 
-    if (cell.soldier) {
-      state.myKilled++;
-      state.aiScore += cell.soldier.points;
+    if (result.outcome === 'killed') {
+      state.aiScore += result.unit.points;
       SoundFX.playCannonHit();
       setTimeout(() => SoundFX.playScore(), 140);
-      showToast(t('toastAiHit', getSoldierName(cell.soldier), cell.soldier.points));
+      showToast(t('toastAiHit', getSoldierName(result.unit), result.unit.points));
+    } else if (result.outcome === 'wounded') {
+      SoundFX.playCannonHit();
+      showToast(t('toastAiWounded', getSoldierName(result.unit)));
     } else {
-      SoundFX.playCannonMiss()
+      SoundFX.playCannonMiss();
       showToast(t('toastAiMiss'));
     }
   }
@@ -639,14 +685,28 @@ function handleAiShot() {
 }
 
 function checkGameOver() {
-  if (state.aiKilled >= REQUIRED_SOLDIERS) {
+  const cfg = getCurrentConfig();
+  const aiAlive = countAliveUnits(state.aiBoard);
+  const myAlive = countAliveUnits(state.myBoard);
+
+  if (!isGeneralAlive(state.aiBoard)) {
+    endGame('🏆', t('winGeneralKilled'));
+    return true;
+  }
+  if (!isGeneralAlive(state.myBoard)) {
+    endGame('😢', t('loseGeneralKilled'));
+    return true;
+  }
+
+  if (aiAlive === 0 || state.aiKilled >= cfg.totalUnits) {
     endGame('🏆', t('winAllKilled'));
     return true;
   }
-  if (state.myKilled >= REQUIRED_SOLDIERS) {
+  if (myAlive === 0 || state.myKilled >= cfg.totalUnits) {
     endGame('😢', t('loseAllKilled'));
     return true;
   }
+
   if (state.myShotsLeft <= 0 && state.aiShotsLeft <= 0) {
     if (state.myScore > state.aiScore) {
       endGame('🏆', t('winByScore'));
