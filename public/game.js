@@ -855,6 +855,99 @@ function performEngineerMine(r, c) {
   return true;
 }
 
+// =====================================================
+//  Step 3B: Ranger Movement, General Sacrifice & Turn Flow
+// =====================================================
+function canRangerMoveTo(board, fromR, fromC, toR, toC) {
+  if (fromR === toR && fromC === toC) return false;
+  if (state.rangerMovesLeft <= 0) return false;
+
+  const fromCell = board[fromR][fromC];
+  const toCell = board[toR][toC];
+  if (!fromCell.soldier || fromCell.soldier.id !== 'ranger' || fromCell.dead) {
+    return false;
+  }
+
+  // به خانه‌هایی که قبلاً شلیک خورده‌اند نمی‌رود
+  if (toCell.shot || toCell.dead) return false;
+
+  // خانه خالی باشد
+  if (!toCell.soldier) return true;
+
+  // یا ژنرال خودی باشد تا تکاور جایش را بگیرد و فدا شود
+  if (toCell.soldier.id === 'general' && !toCell.dead) {
+    return true;
+  }
+
+  return false;
+}
+
+function executeRangerMove(fromR, fromC, toR, toC) {
+  const board = state.myBoard;
+  const rangerCell = board[fromR][fromC];
+  const targetCell = board[toR][toC];
+
+  if (!canRangerMoveTo(board, fromR, fromC, toR, toC)) {
+    showToast(t('toastRangerInvalidMove'));
+    return false;
+  }
+
+  const rangerUnit = rangerCell.soldier;
+  const rangerHp = rangerCell.hp;
+  const rangerMaxHp = rangerCell.maxHp;
+  const rangerWounded = rangerCell.wounded;
+
+  // اگر هدف ژنرال خودی است: تکاور جای ژنرال می‌رود و فدا می‌شود
+  if (targetCell.soldier && targetCell.soldier.id === 'general') {
+    const generalUnit = targetCell.soldier;
+    const generalHp = targetCell.hp;
+    const generalMaxHp = targetCell.maxHp;
+    const generalWounded = targetCell.wounded;
+
+    // ژنرال به خانه امن‌تر می‌رود
+    rangerCell.soldier = generalUnit;
+    rangerCell.hp = generalHp;
+    rangerCell.maxHp = generalMaxHp;
+    rangerCell.wounded = generalWounded;
+    rangerCell.dead = false;
+
+    // تکاور در خانه هدف فدا می‌شود
+    targetCell.soldier = rangerUnit;
+    targetCell.hp = 0;
+    targetCell.maxHp = rangerMaxHp;
+    targetCell.wounded = false;
+    targetCell.dead = true;
+    targetCell.shot = true;
+
+    state.rangerMovesLeft--;
+    state.selectedRanger = null;
+    state.actionMode = 'shoot';
+    recalculateBoardHealth(board);
+    showToast(t('toastRangerSacrificedForGeneral'));
+    return true;
+  }
+
+  // جابه‌جایی عادی به خانه خالی
+  targetCell.soldier = rangerUnit;
+  targetCell.hp = rangerHp;
+  targetCell.maxHp = rangerMaxHp;
+  targetCell.wounded = rangerWounded;
+  targetCell.dead = false;
+
+  rangerCell.soldier = null;
+  rangerCell.hp = 0;
+  rangerCell.maxHp = 0;
+  rangerCell.wounded = false;
+  rangerCell.dead = false;
+
+  state.rangerMovesLeft--;
+  state.selectedRanger = null;
+  state.actionMode = 'shoot';
+  recalculateBoardHealth(board);
+  showToast(t('toastRangerMoved', state.rangerMovesLeft));
+  return true;
+}
+
 window.onLangChange = function () {
   if (state.phase === 'place') {
     renderRoster();
