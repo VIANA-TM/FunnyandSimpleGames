@@ -1,15 +1,15 @@
-const SOLDIER_TYPES = [
-  { id: 'private',   points: 1,  icon: '🪖', fa: 'سرباز صفر',   en: 'Private' },
-  { id: 'scout',     points: 2,  icon: '🧭', fa: 'دیده‌بان',    en: 'Scout' },
-  { id: 'engineer',  points: 3,  icon: '🛠️', fa: 'مهندس',       en: 'Engineer' },
-  { id: 'medic',     points: 4,  icon: '⛑️', fa: 'امدادیار',    en: 'Medic' },
-  { id: 'sniper',    points: 5,  icon: '🎯', fa: 'تک‌تیرانداز', en: 'Sniper' },
-  { id: 'commando',  points: 6,  icon: '🗡️', fa: 'تکاور',       en: 'Commando' },
-  { id: 'sergeant',  points: 7,  icon: '🎖️', fa: 'سرگروهبان',   en: 'Sergeant' },
-  { id: 'lieutenant',points: 8,  icon: '⚔️', fa: 'ستوان',       en: 'Lieutenant' },
-  { id: 'commander', points: 9,  icon: '🛡️', fa: 'فرمانده',     en: 'Commander' },
-  { id: 'general',   points: 10, icon: '👑', fa: 'ژنرال',       en: 'General' },
-];
+const UNIT_DATA = {
+  general: { id: 'general', points: 100, icon: '👑', fa: 'ژنرال', en: 'General' },
+  private: { id: 'private', points: 10, icon: '🪖', fa: 'سرباز صفر', en: 'Private' },
+  medic: { id: 'medic', points: 25, icon: '🩺', fa: 'امدادیار', en: 'Medic' },
+  scout: { id: 'scout', points: 25, icon: '🔭', fa: 'دیده‌بان', en: 'Scout' },
+  sniper: { id: 'sniper', points: 30, icon: '🎯', fa: 'تک‌تیرانداز', en: 'Sniper' },
+  ranger: { id: 'ranger', points: 30, icon: '⚡', fa: 'تکاور', en: 'Ranger' },
+  engineer: { id: 'engineer', points: 30, icon: '🛠️', fa: 'مهندس', en: 'Engineer' },
+  sergeant: { id: 'sergeant', points: 35, icon: '🎖️', fa: 'سرگروهبان', en: 'Sergeant' },
+  lieutenant: { id: 'lieutenant', points: 45, icon: '⭐', fa: 'ستوان', en: 'Lieutenant' },
+  commander: { id: 'commander', points: 60, icon: '🦅', fa: 'فرمانده', en: 'Commander' },
+};
 
 const I18N = {
   fa: {
@@ -60,6 +60,9 @@ const I18N = {
     playAgain: 'بازی دوباره',
     overHome: 'بازگشت به لیست بازی‌ها',
     ptsUnit: 'امتیاز',
+    toastNeedGeneral: 'حتماً باید ۱ ژنرال در زمین قرار دهید!',
+    toastUnitMaxReached: 'سقف مجاز این نیرو در این زمین پر شده است.',
+    toastUnitLocked: 'این نیرو در ابعاد فعلی زمین قفل است.',
   },
   en: {
     langSwitch: 'فا',
@@ -109,6 +112,9 @@ const I18N = {
     playAgain: 'Play Again',
     overHome: 'Back to Games List',
     ptsUnit: 'pts',
+    toastNeedGeneral: 'You must place exactly 1 General on the board!',
+    toastUnitMaxReached: 'Maximum limit reached for this unit.',
+    toastUnitLocked: 'This unit is locked for the current board size.',
   }
 };
 
@@ -119,8 +125,10 @@ function t(key, ...args) {
   return typeof val === 'function' ? val(...args) : val;
 }
 
-function getSoldierName(type) {
-  return currentLang === 'fa' ? type.fa : type.en;
+function getSoldierName(typeOrId) {
+  const unit = typeof typeOrId === 'string' ? UNIT_DATA[typeOrId] : (UNIT_DATA[typeOrId?.id] || typeOrId);
+  if (!unit) return '';
+  return currentLang === 'fa' ? unit.fa : unit.en;
 }
 
 function applyLang() {
