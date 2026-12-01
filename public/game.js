@@ -1,9 +1,166 @@
 // =====================================================
 //  Soldiers Battle — 4x4 grid, 6 soldiers, 10 soldier types, 10 shots
 // =====================================================
-const GRID_SIZE = 4;
-const REQUIRED_SOLDIERS = 6;
-const MAX_SHOTS = 10;
+// =====================================================
+//  Tactical Rules & Board Progression Config
+// =====================================================
+const BOARD_CONFIGS = {
+  4: {
+    size: 4,
+    totalUnits: 6,
+    maxPrivates: 3,
+    maxMedics: 1,
+    maxSnipers: 1,
+    maxRangers: 1,
+    maxEngineers: 1,
+    maxScouts: 1,
+    rangerMoves: 2,
+    scoutArea: 2,
+    scoutUses: 1,
+    jamArea: 2,
+    jamUses: 1,
+    unlockedRanks: [], // سرگروهبان، ستوان و فرمانده قفل هستند
+  },
+  5: {
+    size: 5,
+    totalUnits: 8,
+    maxPrivates: 4,
+    maxMedics: 1,
+    maxSnipers: 1,
+    maxRangers: 1,
+    maxEngineers: 1,
+    maxScouts: 1,
+    rangerMoves: 2,
+    scoutArea: 2,
+    scoutUses: 2,
+    jamArea: 2,
+    jamUses: 2,
+    unlockedRanks: ['sergeant'],
+  },
+  6: {
+    size: 6,
+    totalUnits: 11,
+    maxPrivates: 5,
+    maxMedics: 2,
+    maxSnipers: 1,
+    maxRangers: 1,
+    maxEngineers: 1,
+    maxScouts: 1,
+    rangerMoves: 3,
+    scoutArea: 2,
+    scoutUses: 3,
+    jamArea: 2,
+    jamUses: 2,
+    unlockedRanks: ['sergeant', 'lieutenant'],
+  },
+  7: {
+    size: 7,
+    totalUnits: 14,
+    maxPrivates: 6,
+    maxMedics: 2,
+    maxSnipers: 2,
+    maxRangers: 2,
+    maxEngineers: 2,
+    maxScouts: 2,
+    rangerMoves: 3,
+    scoutArea: 3,
+    scoutUses: 2,
+    jamArea: 3,
+    jamUses: 3,
+    unlockedRanks: ['sergeant', 'lieutenant', 'commander'],
+  },
+  8: {
+    size: 8,
+    totalUnits: 18,
+    maxPrivates: 7,
+    maxMedics: 3,
+    maxSnipers: 2,
+    maxRangers: 2,
+    maxEngineers: 2,
+    maxScouts: 2,
+    rangerMoves: 4,
+    scoutArea: 3,
+    scoutUses: 2,
+    jamArea: 3,
+    jamUses: 3,
+    unlockedRanks: ['sergeant', 'lieutenant', 'commander'],
+  },
+};
+
+const UNIT_CATALOG = [
+  { id: 'general',    points: 100, icon: '👑', required: 1, maxKey: null,           rankLock: null },
+  { id: 'private',    points: 10,  icon: '🪖', required: 0, maxKey: 'maxPrivates',  rankLock: null },
+  { id: 'medic',      points: 25,  icon: '🩺', required: 0, maxKey: 'maxMedics',    rankLock: null },
+  { id: 'scout',      points: 25,  icon: '🔭', required: 0, maxKey: 'maxScouts',    rankLock: null },
+  { id: 'sniper',     points: 30,  icon: '🎯', required: 0, maxKey: 'maxSnipers',   rankLock: null },
+  { id: 'ranger',     points: 30,  icon: '⚡', required: 0, maxKey: 'maxRangers',   rankLock: null },
+  { id: 'engineer',   points: 30,  icon: '🛠️', required: 0, maxKey: 'maxEngineers', rankLock: null },
+  { id: 'sergeant',   points: 35,  icon: '🎖️', required: 0, maxKey: null,           rankLock: 'sergeant' },
+  { id: 'lieutenant', points: 45,  icon: '⭐', required: 0, maxKey: null,           rankLock: 'lieutenant' },
+  { id: 'commander',  points: 60,  icon: '🦅', required: 0, maxKey: null,           rankLock: 'commander' },
+];
+
+function getCurrentConfig() {
+  return BOARD_CONFIGS[state.boardSize] || BOARD_CONFIGS[4];
+}
+
+function isUnitUnlocked(unit) {
+  if (!unit.rankLock) return true;
+  const cfg = getCurrentConfig();
+  return cfg.unlockedRanks.includes(unit.rankLock);
+}
+
+function getUnitMaxCount(unit) {
+  if (!isUnitUnlocked(unit)) return 0;
+  if (unit.id === 'general') return 1;
+  const cfg = getCurrentConfig();
+  if (unit.maxKey && cfg[unit.maxKey] !== undefined) {
+    return cfg[unit.maxKey];
+  }
+  return 1; // برای سرگروهبان، ستوان و فرمانده که در زمین خودشان تک‌نسخه‌ای هستند
+}
+
+function countUnitOnBoard(board, unitId) {
+  let count = 0;
+  for (let r = 0; r < board.length; r++) {
+    for (let c = 0; c < board[r].length; c++) {
+      if (board[r][c].soldier && board[r][c].soldier.id === unitId) {
+        count++;
+      }
+    }
+  }
+  return count;
+}
+
+function canPlaceUnit(board, unitId) {
+  const cfg = getCurrentConfig();
+  if (countPlaced(board) >= cfg.totalUnits) {
+    return { ok: false, reason: 'full' };
+  }
+  const unit = UNIT_CATALOG.find((u) => u.id === unitId);
+  if (!unit || !isUnitUnlocked(unit)) {
+    return { ok: false, reason: 'locked' };
+  }
+  const currentCount = countUnitOnBoard(board, unitId);
+  const maxAllowed = getUnitMaxCount(unit);
+  if (currentCount >= maxAllowed) {
+    return { ok: false, reason: 'maxReached' };
+  }
+  return { ok: true };
+}
+
+function validateRosterBeforeStart(board) {
+  const cfg = getCurrentConfig();
+  const total = countPlaced(board);
+  const generals = countUnitOnBoard(board, 'general');
+  if (total < cfg.totalUnits) {
+    return { valid: false, reason: 'notEnoughUnits' };
+  }
+  if (generals !== 1) {
+    return { valid: false, reason: 'needGeneral' };
+  }
+  return { valid: true };
+}
 
 const state = {
   phase: 'home',       // 'home' | 'modes' | 'place' | 'battle' | 'over'
