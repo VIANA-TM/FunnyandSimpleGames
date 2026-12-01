@@ -88,16 +88,16 @@ const BOARD_CONFIGS = {
 };
 
 const UNIT_CATALOG = [
-  { id: 'general',    points: 100, icon: '👑', required: 1, maxKey: null,           rankLock: null },
-  { id: 'private',    points: 10,  icon: '🪖', required: 0, maxKey: 'maxPrivates',  rankLock: null },
-  { id: 'medic',      points: 25,  icon: '🩺', required: 0, maxKey: 'maxMedics',    rankLock: null },
-  { id: 'scout',      points: 25,  icon: '🔭', required: 0, maxKey: 'maxScouts',    rankLock: null },
-  { id: 'sniper',     points: 30,  icon: '🎯', required: 0, maxKey: 'maxSnipers',   rankLock: null },
-  { id: 'ranger',     points: 30,  icon: '⚡', required: 0, maxKey: 'maxRangers',   rankLock: null },
-  { id: 'engineer',   points: 30,  icon: '🛠️', required: 0, maxKey: 'maxEngineers', rankLock: null },
-  { id: 'sergeant',   points: 35,  icon: '🎖️', required: 0, maxKey: null,           rankLock: 'sergeant' },
-  { id: 'lieutenant', points: 45,  icon: '⭐', required: 0, maxKey: null,           rankLock: 'lieutenant' },
-  { id: 'commander',  points: 60,  icon: '🦅', required: 0, maxKey: null,           rankLock: 'commander' },
+  { id: 'general', points: 100, icon: '👑', required: 1, maxKey: null, rankLock: null },
+  { id: 'private', points: 10, icon: '🪖', required: 0, maxKey: 'maxPrivates', rankLock: null },
+  { id: 'medic', points: 25, icon: '🩺', required: 0, maxKey: 'maxMedics', rankLock: null },
+  { id: 'scout', points: 25, icon: '🔭', required: 0, maxKey: 'maxScouts', rankLock: null },
+  { id: 'sniper', points: 30, icon: '🎯', required: 0, maxKey: 'maxSnipers', rankLock: null },
+  { id: 'ranger', points: 30, icon: '⚡', required: 0, maxKey: 'maxRangers', rankLock: null },
+  { id: 'engineer', points: 30, icon: '🛠️', required: 0, maxKey: 'maxEngineers', rankLock: null },
+  { id: 'sergeant', points: 35, icon: '🎖️', required: 0, maxKey: null, rankLock: 'sergeant' },
+  { id: 'lieutenant', points: 45, icon: '⭐', required: 0, maxKey: null, rankLock: 'lieutenant' },
+  { id: 'commander', points: 60, icon: '🦅', required: 0, maxKey: null, rankLock: 'commander' },
 ];
 
 function getCurrentConfig() {
@@ -164,9 +164,10 @@ function validateRosterBeforeStart(board) {
 
 const state = {
   phase: 'home',       // 'home' | 'modes' | 'place' | 'battle' | 'over'
+  boardSize: 4,
   myBoard: [],         // 4x4: { soldier: SoldierType | null, shot: boolean }
   aiBoard: [],         // 4x4: { soldier: SoldierType | null, shot: boolean }
-  selectedTypeId: SOLDIER_TYPES[0].id,
+  selectedTypeId: 'private',
   turn: 'player',      // 'player' | 'ai'
   myShotsLeft: MAX_SHOTS,
   aiShotsLeft: MAX_SHOTS,
@@ -179,19 +180,22 @@ const state = {
 };
 
 function createEmptyBoard() {
-  return Array.from({ length: GRID_SIZE }, () =>
-    Array.from({ length: GRID_SIZE }, () => ({ soldier: null, shot: false }))
+  const size = getCurrentConfig().size;
+  return Array.from({ length: size }, () =>
+    Array.from({ length: size }, () => ({ soldier: null, shot: false }))
   );
 }
 
 function getSoldierById(id) {
-  return SOLDIER_TYPES.find(s => s.id === id) || SOLDIER_TYPES[0];
+  const catalogUnit = UNIT_CATALOG.find(u => u.id === id) || UNIT_CATALOG[1];
+  const meta = UNIT_DATA[catalogUnit.id] || {};
+  return { ...meta, ...catalogUnit };
 }
 
 function countPlaced(board) {
   let count = 0;
-  for (let r = 0; r < GRID_SIZE; r++) {
-    for (let c = 0; c < GRID_SIZE; c++) {
+  for (let r = 0; r < board.length; r++) {
+    for (let c = 0; c < board[r].length; c++) {
       if (board[r][c].soldier) count++;
     }
   }
@@ -234,19 +238,32 @@ function renderRoster() {
   const strip = document.getElementById('roster-strip');
   strip.innerHTML = '';
 
-  SOLDIER_TYPES.forEach(type => {
+  UNIT_CATALOG.forEach(unit => {
+    const unlocked = isUnitUnlocked(unit);
+    const maxCount = getUnitMaxCount(unit);
+    const currentCount = countUnitOnBoard(state.myBoard, unit.id);
+
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = 'soldier-card' + (state.selectedTypeId === type.id ? ' selected' : '');
+    card.disabled = !unlocked;
+    card.className =
+      'soldier-card' +
+      (state.selectedTypeId === unit.id ? ' selected' : '') +
+      (!unlocked ? ' locked' : '');
 
     card.innerHTML = `
-      <span class="card-pts">${type.points}</span>
-      <span class="card-icon">${type.icon}</span>
-      <span class="card-name">${getSoldierName(type)}</span>
+      <span class="card-pts">${unit.points}</span>
+      <span class="card-icon">${unit.icon}</span>
+      <span class="card-name">${getSoldierName(unit)}</span>
+      <small class="card-cap">${unlocked ? `${currentCount}/${maxCount}` : '🔒'}</small>
     `;
 
     card.addEventListener('click', () => {
-      state.selectedTypeId = type.id;
+      if (!unlocked) {
+        showToast(t('toastUnitLocked'));
+        return;
+      }
+      state.selectedTypeId = unit.id;
       SoundFX.playCardPick();
       renderRoster();
     });
@@ -258,10 +275,11 @@ function renderRoster() {
 // ---------- Placement Board (4x4 — tap to place or remove) ----------
 function renderPlaceBoard() {
   const boardEl = document.getElementById('place-board');
+  const size = getCurrentConfig().size;
   boardEl.innerHTML = '';
 
-  for (let r = 0; r < GRID_SIZE; r++) {
-    for (let c = 0; c < GRID_SIZE; c++) {
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
       const cell = document.createElement('button');
       cell.type = 'button';
       cell.className = 'cell ' + ((r + c) % 2 === 0 ? 'even' : 'odd');
@@ -280,13 +298,17 @@ function renderPlaceBoard() {
         if (state.myBoard[r][c].soldier) {
           state.myBoard[r][c].soldier = null;
         } else {
-          if (countPlaced(state.myBoard) >= REQUIRED_SOLDIERS) {
-            showToast(t('toastFull'));
+          const check = canPlaceUnit(state.myBoard, state.selectedTypeId);
+          if (!check.ok) {
+            if (check.reason === 'full') showToast(t('toastFull'));
+            else if (check.reason === 'locked') showToast(t('toastUnitLocked'));
+            else showToast(t('toastUnitMaxReached'));
             return;
           }
           state.myBoard[r][c].soldier = getSoldierById(state.selectedTypeId);
-          SoundFX.playCardPlace()
+          SoundFX.playCardPlace();
         }
+        renderRoster();
         renderPlaceBoard();
         updatePlaceControls();
       });
@@ -322,16 +344,22 @@ function handleDropOnCell(payload, toR, toC) {
 // ---------- Touch / Pointer Drag & Drop ----------
 
 function updatePlaceControls() {
+  const cfg = getCurrentConfig();
   const placed = countPlaced(state.myBoard);
-  document.getElementById('place-counter').textContent = t('placeCounter', placed, REQUIRED_SOLDIERS);
+  document.getElementById('place-counter').textContent = t('placeCounter', placed, cfg.totalUnits);
 
   const btnStart = document.getElementById('btn-start-battle');
-  if (placed === REQUIRED_SOLDIERS) {
+  const validation = validateRosterBeforeStart(state.myBoard);
+
+  if (validation.valid) {
     btnStart.disabled = false;
     btnStart.textContent = t('btnStartBattle');
+  } else if (placed < cfg.totalUnits) {
+    btnStart.disabled = true;
+    btnStart.textContent = t('btnStartBattleNeed', cfg.totalUnits - placed);
   } else {
     btnStart.disabled = true;
-    btnStart.textContent = t('btnStartBattleNeed', REQUIRED_SOLDIERS - placed);
+    btnStart.textContent = t('toastNeedGeneral');
   }
 }
 
