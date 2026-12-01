@@ -587,15 +587,18 @@ function renderBattleGrid(containerId, board, isEnemy) {
   }
 }
 
-function applyShotToBoard(board, r, c) {
+function applyShotToBoard(board, r, c, options = {}) {
   const cell = board[r][c];
+  const shooterId = options.shooterId || null;
+
   if (!cell.soldier || cell.dead) {
     cell.shot = true;
     return { outcome: 'miss', unit: null };
   }
 
   cell.shot = true;
-  cell.hp = Math.max(0, (cell.hp || 1) - 1);
+  const isSniperOneShot = shooterId === 'sniper' && (cell.hp || 1) >= 2;
+  cell.hp = isSniperOneShot ? 0 : Math.max(0, (cell.hp || 1) - 1);
 
   if (cell.hp <= 0) {
     cell.dead = true;
@@ -604,11 +607,11 @@ function applyShotToBoard(board, r, c) {
     if (killedUnit.id === 'medic') {
       recalculateBoardHealth(board);
     }
-    return { outcome: 'killed', unit: killedUnit };
+    return { outcome: 'killed', unit: killedUnit, oneShotBySniper: isSniperOneShot };
   }
 
   cell.wounded = true;
-  return { outcome: 'wounded', unit: cell.soldier };
+  return { outcome: 'wounded', unit: cell.soldier, oneShotBySniper: false };
 }
 
 function handlePlayerShot(r, c) {
@@ -728,6 +731,128 @@ function endGame(emoji, reason) {
   document.getElementById('final-my-score').textContent = state.myScore;
   document.getElementById('final-ai-score').textContent = state.aiScore;
   showScreen('screen-over');
+}
+
+// =====================================================
+//  Step 3A: Sniper, Scout & Engineer Logic
+// =====================================================
+function initTacticalRoundState() {
+  const cfg = getCurrentConfig();
+  state.actionMode = 'shoot'; // 'shoot' | 'scout' | 'jam' | 'mine' | 'move'
+  state.scoutUsesLeft = cfg.scoutUses || 0;
+  state.jamUsesLeft = cfg.jamUses || 0;
+  state.rangerMovesLeft = cfg.rangerMoves || 0;
+  state.jammers = []; // { r1, c1, r2, c2, turnsLeft }
+  state.mines = [];   // { r, c, triggered }
+  state.selectedRanger = null; // { r, c }
+}
+
+function getBoxBounds(size, boxDim, topR, leftC) {
+  const r1 = Math.max(0, Math.min(size - boxDim, topR));
+  const c1 = Math.max(0, Math.min(size - boxDim, leftC));
+  const r2 = Math.min(size - 1, r1 + boxDim - 1);
+  const c2 = Math.min(size - 1, c1 + boxDim - 1);
+  return { r1, c1, r2, c2 };
+}
+
+function isCellJammedForScout(r, c) {
+  return (state.jammers || []).some(
+    j => j.turnsLeft > 0 && r >= j.r1 && r <= j.r2 && c >= j.c1 && c <= j.c2
+  );
+}
+
+function tickJammers() {
+  if (!state.jammers) return;
+  state.jammers.forEach(j => {
+    j.turnsLeft = Math.max(0, j.turnsLeft - 1);
+  });
+  state.jammers = state.jammers.filter(j => j.turnsLeft > 0);
+}
+
+function hasUnitAlive(board, unitId) {
+  for (let r = 0; r < board.length; r++) {
+    for (let c = 0; c < board[r].length; c++) {
+      const cell = board[r][c];
+      if (cell.soldier && cell.soldier.id === unitId && !cell.dead) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function canUseEngineerMine(board) {
+  return hasUnitAlive(board, 'engineer') && hasUnitAlive(board, 'lieutenant');
+}
+
+function performScoutScan(topR, leftC) {
+  const cfg = getCurrentConfig();
+  if (!hasUnitAlive(state.myBoard, 'scout') || state.scoutUsesLeft <= 0) {
+    showToast(t('toastAbilityUnavailable'));
+    return false;
+  }
+
+  const bounds = getBoxBounds(state.aiBoard.length, cfg.scoutArea || 2, topR, leftC);
+  let visibleEnemyCount = 0;
+  let jammedAny = false;
+
+  for (let r = bounds.r1; r <= bounds.r2; r++) {
+    for (let c = bounds.c1; c <= bounds.c2; c++) {
+      if (isCellJammedForScout(r, c)) {
+        jammedAny = true;
+        continue;
+      }
+      const cell = state.aiBoard[r][c];
+      if (cell.soldier && !cell.dead) {
+        visibleEnemyCount++;
+      }
+    }
+  }
+
+  state.scoutUsesLeft--;
+  state.actionMode = 'shoot';
+
+  if (jammedAny) {
+    showToast(t('toastScoutJammed', visibleEnemyCount));
+  } else {
+    showToast(t('toastScoutResult', visibleEnemyCount));
+  }
+  return true;
+}
+
+function performEngineerJam(topR, leftC) {
+  const cfg = getCurrentConfig();
+  if (!hasUnitAlive(state.myBoard, 'engineer') || state.jamUsesLeft <= 0) {
+    showToast(t('toastAbilityUnavailable'));
+    return false;
+  }
+
+  const bounds = getBoxBounds(state.aiBoard.length, cfg.jamArea || 2, topR, leftC);
+  state.jammers.push({
+    ...bounds,
+    turnsLeft: 2,
+  });
+  state.jamUsesLeft--;
+  state.actionMode = 'shoot';
+  showToast(t('toastJamPlaced'));
+  return true;
+}
+
+function performEngineerMine(r, c) {
+  if (!canUseEngineerMine(state.myBoard)) {
+    showToast(t('toastMineNeedLieutenant'));
+    return false;
+  }
+  const alreadyMine = state.mines.some(m => m.r === r && m.c === c);
+  if (alreadyMine) {
+    showToast(t('toastMineExists'));
+    return false;
+  }
+
+  state.mines.push({ r, c, triggered: false });
+  state.actionMode = 'shoot';
+  showToast(t('toastMinePlaced'));
+  return true;
 }
 
 window.onLangChange = function () {
