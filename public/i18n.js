@@ -33,7 +33,7 @@ const I18N = {
     modeRandomDesc: 'فعلاً غیرفعال است',
     lockBadge: 'غیرفعال',
     placeCounter: (n, max) => `${n} از ${max} سرباز`,
-    placeGuide: 'کارت سرباز را بکش و روی خانه ۴×۴ رها کن (برای جابه‌جایی هم می‌توانی بکشی یا ضربه بزنی)',
+    placeGuide: 'کارت سرباز را انتخاب کن و روی خانه زمین ضربه بزن (برای حذف دوباره روی سرباز بزن)',
     btnRandom: 'چیدمان تصادفی',
     btnClear: 'پاک کردن',
     btnStartBattle: 'شروع نبرد',
@@ -51,7 +51,7 @@ const I18N = {
     toastAiHit: (name, pts) => `حریف ${name} شما را زد! (+${pts} امتیاز برای حریف)`,
     toastAiMiss: 'شلیک حریف خطا رفت',
     toastAlreadyShot: 'قبلاً به این خانه شلیک کرده‌ای',
-    toastFull: 'ظرفیت ۶ سرباز تکمیل است',
+    toastFull: 'ظرفیت نیروهای این زمین تکمیل است',
     winAllKilled: 'بردی! همه سربازان حریف را نابود کردی',
     loseAllKilled: 'باختی! همه سربازانت نابود شدند',
     winByScore: 'بردی! امتیازت از حریف بیشتر شد',
@@ -70,7 +70,7 @@ const I18N = {
     toastAbilityUnavailable: 'این قابلیت در دسترس نیست یا شارژش تمام شده است.',
     toastScoutResult: (n) => `دیده‌بان: در این محدوده ${n} نیروی دشمن شناسایی شد.`,
     toastScoutJammed: (n) => `اختلال پارازیت! دیده‌بان فقط ${n} نیرو را در بخش سالم دید.`,
-    toastJamPlaced: 'پارازیت مهندس روی محدوده فعال شد (۲ نوبت).',
+    toastJamPlaced: 'پارازیت مهندس روی محدوده فعال شد (۳ نوبت).',
     toastMineNeedLieutenant: 'برای کار گذاشتن مین شناسایی، حضور ستوان الزامی است.',
     toastMineExists: 'روی این خانه قبلاً مین کار گذاشته شده است.',
     toastMinePlaced: 'مین شناسایی کار گذاشته شد.',
@@ -78,6 +78,9 @@ const I18N = {
     toastRangerInvalidMove: 'حرکت تکاور به این خانه مجاز نیست.',
     toastRangerMoved: (left) => `تکاور جابه‌جا شد (${left} حرکت باقیمانده).`,
     toastRangerSacrificedForGeneral: 'تکاور جای ژنرال را گرفت و برای نجات او فدا شد!',
+    toastProjectMissingUnits: 'نیروهای لازم برای این پروژه در زمین زنده نیستند.',
+    toastProjectAlreadyRunning: 'این پروژه هم‌اکنون در حال اجرا یا آماده شلیک است.',
+    toastProjectStarted: (title, turns) => `پروژه «${title}» آغاز شد (${turns} نوبت تا آماده‌سازی).`,
   },
   en: {
     langSwitch: 'فا',
@@ -93,14 +96,14 @@ const I18N = {
     backModes: '→ Change Mode',
     heroDesc: 'Select a game mode',
     modeBotTitle: 'Solo vs Bot',
-    modeBotDesc: 'Battle against AI (10 shots each)',
+    modeBotDesc: 'Battle against AI',
     modeFriendTitle: '2 Players with Friend',
     modeFriendDesc: 'Currently disabled',
     modeRandomTitle: '2 Players Random Match',
     modeRandomDesc: 'Currently disabled',
     lockBadge: 'Locked',
     placeCounter: (n, max) => `${n} of ${max} soldiers`,
-    placeGuide: 'Drag & drop soldier cards onto the 4×4 grid (drag on board to move, tap to remove)',
+    placeGuide: 'Select a soldier card and tap a cell on the grid (tap a placed unit to remove)',
     btnRandom: 'Random Setup',
     btnClear: 'Clear',
     btnStartBattle: 'Start Battle',
@@ -118,7 +121,7 @@ const I18N = {
     toastAiHit: (name, pts) => `Enemy hit your ${name}! (+${pts} pts to enemy)`,
     toastAiMiss: 'Enemy missed!',
     toastAlreadyShot: 'Already fired at this cell',
-    toastFull: 'Maximum 6 soldiers placed',
+    toastFull: 'Board unit capacity is full',
     winAllKilled: 'You Win! All enemy soldiers eliminated',
     loseAllKilled: 'You Lose! All your soldiers were eliminated',
     winByScore: 'You Win! Higher total score',
@@ -137,7 +140,7 @@ const I18N = {
     toastAbilityUnavailable: 'Ability unavailable or no charges left.',
     toastScoutResult: (n) => `Scout: ${n} enemy unit(s) detected in area.`,
     toastScoutJammed: (n) => `Signal jammed! Scout only detected ${n} in unjammed cells.`,
-    toastJamPlaced: 'Engineer jammer deployed for 2 turns.',
+    toastJamPlaced: 'Engineer jammer deployed for 3 turns.',
     toastMineNeedLieutenant: 'A Lieutenant is required to deploy reconnaissance mines.',
     toastMineExists: 'A mine is already placed on this cell.',
     toastMinePlaced: 'Reconnaissance mine placed.',
@@ -145,6 +148,9 @@ const I18N = {
     toastRangerInvalidMove: 'Ranger cannot move to that cell.',
     toastRangerMoved: (left) => `Ranger moved (${left} moves left).`,
     toastRangerSacrificedForGeneral: 'Ranger swapped with General and sacrificed to save him!',
+    toastProjectMissingUnits: 'Required team units for this project are not all alive.',
+    toastProjectAlreadyRunning: 'This project is already active or ready to fire.',
+    toastProjectStarted: (title, turns) => `Project "${title}" started (${turns} turns to ready).`,
   }
 };
 
@@ -166,44 +172,51 @@ function applyLang() {
   document.documentElement.dir = currentLang === 'fa' ? 'rtl' : 'ltr';
 
   const isHome = document.getElementById('screen-home')?.classList.contains('active');
-  document.getElementById('app-title').textContent = isHome ? t('homeTitle') : t('soldiersTitle');
-  document.getElementById('lang-switch').textContent = t('langSwitch');
+  const titleEl = document.getElementById('app-title');
+  if (titleEl) titleEl.textContent = isHome ? t('homeTitle') : t('soldiersTitle');
+  const langBtn = document.getElementById('lang-switch');
+  if (langBtn) langBtn.textContent = t('langSwitch');
 
-  document.getElementById('home-subtitle').textContent = t('homeSubtitle');
-  document.getElementById('game-soldiers-title').textContent = t('soldiersTitle');
-  document.getElementById('game-soldiers-desc').textContent = t('soldiersDesc');
-  document.getElementById('game-xo-title').textContent = t('xoTitle');
-  document.getElementById('game-xo-desc').textContent = t('xoDesc');
-  document.getElementById('badge-soon-1').textContent = t('soonBadge');
-  document.getElementById('game-slot-title').textContent = t('slotTitle');
+  const setText = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
 
-  document.getElementById('btn-back-home').textContent = t('backHome');
-  document.getElementById('hero-title').textContent = t('soldiersTitle');
-  document.getElementById('hero-desc').textContent = t('heroDesc');
-  document.getElementById('mode-bot-title').textContent = t('modeBotTitle');
-  document.getElementById('mode-bot-desc').textContent = t('modeBotDesc');
-  document.getElementById('mode-friend-title').textContent = t('modeFriendTitle');
-  document.getElementById('mode-friend-desc').textContent = t('modeFriendDesc');
-  document.getElementById('mode-random-title').textContent = t('modeRandomTitle');
-  document.getElementById('mode-random-desc').textContent = t('modeRandomDesc');
-  document.getElementById('lock-badge-1').textContent = t('lockBadge');
-  document.getElementById('lock-badge-2').textContent = t('lockBadge');
+  setText('home-subtitle', t('homeSubtitle'));
+  setText('game-soldiers-title', t('soldiersTitle'));
+  setText('game-soldiers-desc', t('soldiersDesc'));
+  setText('game-xo-title', t('xoTitle'));
+  setText('game-xo-desc', t('xoDesc'));
+  setText('badge-soon-1', t('soonBadge'));
+  setText('game-slot-title', t('slotTitle'));
 
-  document.getElementById('btn-back-modes').textContent = t('backModes');
-  document.getElementById('place-guide').textContent = t('placeGuide');
-  document.getElementById('btn-random-place').textContent = t('btnRandom');
-  document.getElementById('btn-clear-place').textContent = t('btnClear');
+  setText('btn-back-home', t('backHome'));
+  setText('hero-title', t('soldiersTitle'));
+  setText('hero-desc', t('heroDesc'));
+  setText('mode-bot-title', t('modeBotTitle'));
+  setText('mode-bot-desc', t('modeBotDesc'));
+  setText('mode-friend-title', t('modeFriendTitle'));
+  setText('mode-friend-desc', t('modeFriendDesc'));
+  setText('mode-random-title', t('modeRandomTitle'));
+  setText('mode-random-desc', t('modeRandomDesc'));
+  setText('lock-badge-1', t('lockBadge'));
+  setText('lock-badge-2', t('lockBadge'));
 
-  document.getElementById('hud-my-score-label').textContent = t('hudMyScore');
-  document.getElementById('hud-shots-label').textContent = t('hudShots');
-  document.getElementById('hud-ai-score-label').textContent = t('hudAiScore');
-  document.getElementById('my-board-title').textContent = t('myBoardTitle');
-  document.getElementById('enemy-board-title').textContent = t('enemyBoardTitle');
+  setText('btn-back-modes', t('backModes'));
+  setText('place-guide', t('placeGuide'));
+  setText('btn-random-place', t('btnRandom'));
+  setText('btn-clear-place', t('btnClear'));
 
-  document.getElementById('final-my-label').textContent = t('hudMyScore');
-  document.getElementById('final-ai-label').textContent = t('hudAiScore');
-  document.getElementById('btn-play-again').textContent = t('playAgain');
-  document.getElementById('btn-over-home').textContent = t('overHome');
+  setText('hud-my-score-label', t('hudMyScore'));
+  setText('hud-shots-label', t('hudShots'));
+  setText('hud-ai-score-label', t('hudAiScore'));
+  setText('my-board-title', t('myBoardTitle'));
+  setText('enemy-board-title', t('enemyBoardTitle'));
+
+  setText('final-my-label', t('hudMyScore'));
+  setText('final-ai-label', t('hudAiScore'));
+  setText('btn-play-again', t('playAgain'));
+  setText('btn-over-home', t('overHome'));
 
   if (window.onLangChange) window.onLangChange();
 }

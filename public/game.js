@@ -1,13 +1,14 @@
 // =====================================================
-//  Soldiers Battle — 4x4 grid, 6 soldiers, 10 soldier types, 10 shots
+//  Soldiers Battle — Tactical Grid Strategy
 // =====================================================
-// =====================================================
-//  Tactical Rules & Board Progression Config
-// =====================================================
+const DEFAULT_MAX_SHOTS = 10;
+const AI_RESPONSE_DELAY_MS = 6000;
+
 const BOARD_CONFIGS = {
   4: {
     size: 4,
     totalUnits: 6,
+    maxShots: 10,
     maxPrivates: 3,
     maxMedics: 1,
     maxSnipers: 1,
@@ -19,11 +20,12 @@ const BOARD_CONFIGS = {
     scoutUses: 1,
     jamArea: 2,
     jamUses: 1,
-    unlockedRanks: [], // سرگروهبان، ستوان و فرمانده قفل هستند
+    unlockedRanks: [],
   },
   5: {
     size: 5,
     totalUnits: 8,
+    maxShots: 12,
     maxPrivates: 4,
     maxMedics: 1,
     maxSnipers: 1,
@@ -40,6 +42,7 @@ const BOARD_CONFIGS = {
   6: {
     size: 6,
     totalUnits: 11,
+    maxShots: 15,
     maxPrivates: 5,
     maxMedics: 2,
     maxSnipers: 1,
@@ -56,6 +59,7 @@ const BOARD_CONFIGS = {
   7: {
     size: 7,
     totalUnits: 14,
+    maxShots: 18,
     maxPrivates: 6,
     maxMedics: 2,
     maxSnipers: 2,
@@ -72,6 +76,7 @@ const BOARD_CONFIGS = {
   8: {
     size: 8,
     totalUnits: 18,
+    maxShots: 22,
     maxPrivates: 7,
     maxMedics: 3,
     maxSnipers: 2,
@@ -117,7 +122,7 @@ function getUnitMaxCount(unit) {
   if (unit.maxKey && cfg[unit.maxKey] !== undefined) {
     return cfg[unit.maxKey];
   }
-  return 1; // برای سرگروهبان، ستوان و فرمانده که در زمین خودشان تک‌نسخه‌ای هستند
+  return 1;
 }
 
 function countUnitOnBoard(board, unitId) {
@@ -163,20 +168,33 @@ function validateRosterBeforeStart(board) {
 }
 
 const state = {
-  phase: 'home',       // 'home' | 'modes' | 'place' | 'battle' | 'over'
+  phase: 'home',
   boardSize: 4,
-  myBoard: [],         // 4x4: { soldier: SoldierType | null, shot: boolean }
-  aiBoard: [],         // 4x4: { soldier: SoldierType | null, shot: boolean }
+  myBoard: [],
+  aiBoard: [],
   selectedTypeId: 'private',
-  turn: 'player',      // 'player' | 'ai'
-  myShotsLeft: MAX_SHOTS,
-  aiShotsLeft: MAX_SHOTS,
+  turn: 'player',
+  myShotsLeft: DEFAULT_MAX_SHOTS,
+  aiShotsLeft: DEFAULT_MAX_SHOTS,
   myScore: 0,
   aiScore: 0,
   aiKilled: 0,
   myKilled: 0,
   aiTimer: null,
   toastTimer: null,
+  selectedUnitCell: null,
+  activeMode: 'shoot',
+  selectedSniper: false,
+  selectedRanger: null,
+  scoutUsesLeft: 0,
+  jamUsesLeft: 0,
+  rangerMovesLeft: 0,
+  jammers: [],
+  mines: [],
+  aiMines: [],
+  projects: null,
+  armedProject: null,
+  aiProjects: null,
 };
 
 // =====================================================
@@ -276,7 +294,7 @@ function createEmptyBoard() {
 
 function getSoldierById(id) {
   const catalogUnit = UNIT_CATALOG.find(u => u.id === id) || UNIT_CATALOG[1];
-  const meta = UNIT_DATA[catalogUnit.id] || {};
+  const meta = (typeof UNIT_DATA !== 'undefined' && UNIT_DATA[catalogUnit.id]) || {};
   return { ...meta, ...catalogUnit };
 }
 
@@ -291,8 +309,10 @@ function countPlaced(board) {
 }
 
 function showScreen(id) {
+  closeUnitPopover();
   document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
+  const target = document.getElementById(id);
+  if (target) target.classList.add('active');
 }
 
 function showToast(msg) {
@@ -306,7 +326,7 @@ function showToast(msg) {
   }
   el.textContent = msg;
   el.style.display = 'block';
-  state.toastTimer = setTimeout(() => { el.style.display = 'none'; }, 1800);
+  state.toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2200);
 }
 
 function initPlacement() {
@@ -314,16 +334,17 @@ function initPlacement() {
   state.phase = 'place';
   state.myBoard = createEmptyBoard();
   state.aiBoard = createEmptyBoard();
-  state.selectedTypeId = SOLDIER_TYPES[0].id;
+  state.selectedTypeId = 'private';
   showScreen('screen-place');
-  applyLang();
+  if (typeof applyLang === 'function') applyLang();
   renderRoster();
   renderPlaceBoard();
   updatePlaceControls();
 }
-// ---------- Roster (10 soldier types — tap to select) ----------
+
 function renderRoster() {
   const strip = document.getElementById('roster-strip');
+  if (!strip) return;
   strip.innerHTML = '';
 
   UNIT_CATALOG.forEach(unit => {
@@ -352,7 +373,7 @@ function renderRoster() {
         return;
       }
       state.selectedTypeId = unit.id;
-      SoundFX.playCardPick();
+      if (typeof SoundFX !== 'undefined' && SoundFX.playCardPick) SoundFX.playCardPick();
       renderRoster();
     });
 
@@ -360,9 +381,9 @@ function renderRoster() {
   });
 }
 
-// ---------- Placement Board (4x4 — tap to place or remove) ----------
 function renderPlaceBoard() {
   const boardEl = document.getElementById('place-board');
+  if (!boardEl) return;
   const size = getCurrentConfig().size;
   boardEl.innerHTML = '';
 
@@ -394,7 +415,7 @@ function renderPlaceBoard() {
             return;
           }
           state.myBoard[r][c].soldier = getSoldierById(state.selectedTypeId);
-          SoundFX.playCardPlace();
+          if (typeof SoundFX !== 'undefined' && SoundFX.playCardPlace) SoundFX.playCardPlace();
         }
         renderRoster();
         renderPlaceBoard();
@@ -406,37 +427,14 @@ function renderPlaceBoard() {
   }
 }
 
-function handleDropOnCell(payload, toR, toC) {
-  if (!payload) return;
-
-  if (payload.source === 'roster') {
-    const existing = state.myBoard[toR][toC].soldier;
-    if (!existing && countPlaced(state.myBoard) >= REQUIRED_SOLDIERS) {
-      showToast(t('toastFull'));
-      return;
-    }
-    state.myBoard[toR][toC].soldier = getSoldierById(payload.typeId);
-  } else if (payload.source === 'board') {
-    const { fromR, fromC } = payload;
-    if (fromR === toR && fromC === toC) return;
-    const moving = state.myBoard[fromR][fromC].soldier;
-    const target = state.myBoard[toR][toC].soldier;
-    state.myBoard[toR][toC].soldier = moving;
-    state.myBoard[fromR][fromC].soldier = target; // swap if occupied, or move if null
-  }
-
-  renderPlaceBoard();
-  updatePlaceControls();
-}
-
-// ---------- Touch / Pointer Drag & Drop ----------
-
 function updatePlaceControls() {
   const cfg = getCurrentConfig();
   const placed = countPlaced(state.myBoard);
-  document.getElementById('place-counter').textContent = t('placeCounter', placed, cfg.totalUnits);
+  const counterEl = document.getElementById('place-counter');
+  if (counterEl) counterEl.textContent = t('placeCounter', placed, cfg.totalUnits);
 
   const btnStart = document.getElementById('btn-start-battle');
+  if (!btnStart) return;
   const validation = validateRosterBeforeStart(state.myBoard);
 
   if (validation.valid) {
@@ -452,21 +450,42 @@ function updatePlaceControls() {
 }
 
 function fillRandomBoard(board) {
+  const cfg = getCurrentConfig();
+  const size = cfg.size;
   const cells = [];
-  for (let r = 0; r < GRID_SIZE; r++) {
-    for (let c = 0; c < GRID_SIZE; c++) {
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
       board[r][c] = { soldier: null, shot: false };
       cells.push([r, c]);
     }
   }
+
   for (let i = cells.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [cells[i], cells[j]] = [cells[j], cells[i]];
   }
-  for (let i = 0; i < REQUIRED_SOLDIERS; i++) {
+
+  const roster = ['general'];
+  const unlockedCandidates = UNIT_CATALOG.filter(u => u.id !== 'general' && isUnitUnlocked(u));
+
+  for (let i = 0; i < unlockedCandidates.length && roster.length < cfg.totalUnits; i++) {
+    roster.push(unlockedCandidates[i].id);
+  }
+
+  while (roster.length < cfg.totalUnits) {
+    const pick = unlockedCandidates[Math.floor(Math.random() * unlockedCandidates.length)] || UNIT_CATALOG[1];
+    const currentCount = roster.filter(id => id === pick.id).length;
+    if (currentCount < getUnitMaxCount(pick)) {
+      roster.push(pick.id);
+    } else {
+      roster.push('private');
+    }
+  }
+
+  for (let i = 0; i < cfg.totalUnits; i++) {
     const [r, c] = cells[i];
-    const randSoldier = SOLDIER_TYPES[Math.floor(Math.random() * SOLDIER_TYPES.length)];
-    board[r][c].soldier = randSoldier;
+    board[r][c].soldier = getSoldierById(roster[i]);
   }
 }
 
@@ -482,19 +501,21 @@ function clearMyBoard() {
   updatePlaceControls();
 }
 
-// ---------- Battle Phase ----------
 function startBattle() {
   const validation = validateRosterBeforeStart(state.myBoard);
   if (!validation.valid) return;
 
+  const cfg = getCurrentConfig();
   fillRandomBoard(state.aiBoard);
   initBattleHealth(state.myBoard);
   initBattleHealth(state.aiBoard);
+  initTacticalRoundState();
+  initTeamProjectsState();
 
   state.phase = 'battle';
   state.turn = 'player';
-  state.myShotsLeft = MAX_SHOTS;
-  state.aiShotsLeft = MAX_SHOTS;
+  state.myShotsLeft = cfg.maxShots || DEFAULT_MAX_SHOTS;
+  state.aiShotsLeft = cfg.maxShots || DEFAULT_MAX_SHOTS;
   state.myScore = 0;
   state.aiScore = 0;
   state.myKilled = 0;
@@ -525,12 +546,21 @@ function renderBattle() {
   document.getElementById('battle-status').textContent =
     state.turn === 'player' ? t('turnYour') : t('turnAi');
 
+  const enemyEl = document.getElementById('enemy-battle-board');
+  if (enemyEl) {
+    const isEnemyActive =
+      state.turn === 'player' &&
+      (['scout', 'jam', 'sniper'].includes(state.activeMode) || Boolean(state.armedProject));
+    enemyEl.classList.toggle('enemy-board-active', isEnemyActive);
+  }
+
   renderBattleGrid('my-battle-board', state.myBoard, false);
   renderBattleGrid('enemy-battle-board', state.aiBoard, true);
 }
 
 function renderBattleGrid(containerId, board, isEnemy) {
   const el = document.getElementById(containerId);
+  if (!el) return;
   const size = board.length;
   el.innerHTML = '';
 
@@ -538,9 +568,18 @@ function renderBattleGrid(containerId, board, isEnemy) {
     for (let c = 0; c < size; c++) {
       const cell = document.createElement('div');
       cell.className = 'cell ' + ((r + c) % 2 === 0 ? 'even' : 'odd');
+      cell.dataset.r = r;
+      cell.dataset.c = c;
       const data = board[r][c];
 
       if (!isEnemy) {
+        if (state.selectedUnitCell && state.selectedUnitCell.r === r && state.selectedUnitCell.c === c) {
+          cell.classList.add('selected-unit');
+        }
+        if (state.selectedRanger && state.selectedRanger.r === r && state.selectedRanger.c === c) {
+          cell.classList.add('selected-unit');
+        }
+
         if (data.soldier && !data.dead) {
           cell.classList.add('has-soldier');
           cell.innerHTML = `
@@ -561,6 +600,8 @@ function renderBattleGrid(containerId, board, isEnemy) {
           cell.classList.add('miss-black');
           cell.innerHTML = `<span class="x-mark black">✖</span>`;
         }
+
+        cell.addEventListener('click', (e) => handleMyBattleCellClick(r, c, e));
       } else {
         if (data.dead && data.soldier) {
           cell.classList.add('enemy-revealed', 'hit-red');
@@ -578,7 +619,7 @@ function renderBattleGrid(containerId, board, isEnemy) {
           cell.innerHTML = `<span class="x-mark black">✖</span>`;
         } else {
           cell.classList.add('targetable');
-          cell.addEventListener('click', () => handlePlayerShot(r, c));
+          cell.addEventListener('click', () => handleEnemyCellClick(r, c));
         }
       }
 
@@ -614,29 +655,63 @@ function applyShotToBoard(board, r, c, options = {}) {
   return { outcome: 'wounded', unit: cell.soldier, oneShotBySniper: false };
 }
 
-function handlePlayerShot(r, c) {
+function handleEnemyCellClick(r, c) {
   if (state.phase !== 'battle' || state.turn !== 'player') return;
+  closeUnitPopover();
+
+  if (state.armedProject) {
+    fireArmedProjectAt(r, c);
+    return;
+  }
+
+  if (state.activeMode === 'scout') {
+    state.activeMode = 'shoot';
+    if (performScoutScan(r, c)) {
+      if (typeof SoundFX !== 'undefined' && SoundFX.playCardPlace) SoundFX.playCardPlace();
+      renderBattle();
+    }
+    return;
+  }
+
+  if (state.activeMode === 'jam') {
+    state.activeMode = 'shoot';
+    if (performEngineerJam(r, c)) {
+      if (typeof SoundFX !== 'undefined' && SoundFX.playCardPlace) SoundFX.playCardPlace();
+      renderBattle();
+    }
+    return;
+  }
+
+  const useSniper = state.activeMode === 'sniper' || (state.selectedSniper && hasUnitAlive(state.myBoard, 'sniper'));
+  state.selectedSniper = false;
+  state.activeMode = 'shoot';
+
   if (state.myShotsLeft <= 0) return;
 
   const cell = state.aiBoard[r][c];
   if (cell.shot || cell.dead) {
     showToast(t('toastAlreadyShot'));
+    renderBattle();
     return;
   }
 
   state.myShotsLeft--;
-  const result = applyShotToBoard(state.aiBoard, r, c);
+  const result = applyShotToBoard(state.aiBoard, r, c, {
+    shooterId: useSniper ? 'sniper' : null,
+  });
 
   if (result.outcome === 'killed') {
     state.myScore += result.unit.points;
-    SoundFX.playCannonHit();
-    setTimeout(() => SoundFX.playScore(), 140);
+    if (typeof SoundFX !== 'undefined' && SoundFX.playCannonHit) SoundFX.playCannonHit();
+    setTimeout(() => {
+      if (typeof SoundFX !== 'undefined' && SoundFX.playScore) SoundFX.playScore();
+    }, 140);
     showToast(t('toastHitEnemy', getSoldierName(result.unit), result.unit.points));
   } else if (result.outcome === 'wounded') {
-    SoundFX.playCannonHit();
+    if (typeof SoundFX !== 'undefined' && SoundFX.playCannonHit) SoundFX.playCannonHit();
     showToast(t('toastWoundedEnemy', getSoldierName(result.unit)));
   } else {
-    SoundFX.playCannonMiss();
+    if (typeof SoundFX !== 'undefined' && SoundFX.playCannonMiss) SoundFX.playCannonMiss();
     showToast(t('toastMissEnemy'));
   }
 
@@ -645,44 +720,108 @@ function handlePlayerShot(r, c) {
 
   state.turn = 'ai';
   renderBattle();
-  state.aiTimer = setTimeout(handleAiShot, 800);
+  clearTimeout(state.aiTimer);
+  state.aiTimer = setTimeout(handleAiShot, AI_RESPONSE_DELAY_MS);
+}
+
+function handleMyBattleCellClick(r, c, event) {
+  if (state.phase !== 'battle' || state.turn !== 'player') return;
+
+  if (state.activeMode === 'mine') {
+    state.activeMode = 'shoot';
+    closeUnitPopover();
+    if (performEngineerMine(r, c)) {
+      if (typeof SoundFX !== 'undefined' && SoundFX.playCardPlace) SoundFX.playCardPlace();
+      renderBattle();
+    }
+    return;
+  }
+
+  if (state.selectedRanger) {
+    const { r: fromR, c: fromC } = state.selectedRanger;
+    if (fromR === r && fromC === c) {
+      state.selectedRanger = null;
+      state.activeMode = 'shoot';
+      closeUnitPopover();
+      renderBattle();
+      return;
+    }
+    if (executeRangerMove(fromR, fromC, r, c)) {
+      if (typeof SoundFX !== 'undefined' && SoundFX.playCardPlace) SoundFX.playCardPlace();
+      renderBattle();
+      checkGameOver();
+    }
+    return;
+  }
+
+  const cell = state.myBoard[r][c];
+  if (!cell.soldier || cell.dead) {
+    closeUnitPopover();
+    renderBattle();
+    return;
+  }
+
+  const unitId = cell.soldier.id;
+  if (['engineer', 'scout', 'sniper', 'ranger'].includes(unitId)) {
+    if (typeof SoundFX !== 'undefined' && SoundFX.playCardPick) SoundFX.playCardPick();
+    showUnitPopover(r, c, event?.currentTarget || null, unitId);
+  } else {
+    closeUnitPopover();
+    renderBattle();
+  }
 }
 
 function handleAiShot() {
   if (state.phase !== 'battle') return;
 
-  const targets = [];
-  for (let r = 0; r < state.myBoard.length; r++) {
-    for (let c = 0; c < state.myBoard[r].length; c++) {
-      const cell = state.myBoard[r][c];
-      if (!cell.dead && !(cell.shot && !cell.soldier)) {
-        targets.push([r, c]);
+  updateAiBotProjects();
+
+  if (state.aiShotsLeft > 0) {
+    const firedProject = tryFireReadyAiProject();
+    if (!firedProject) {
+      const target = getAiBotTarget(state.myBoard);
+      if (target) {
+        const [r, c] = target;
+        state.aiShotsLeft--;
+        const result = applyShotToBoard(state.myBoard, r, c);
+
+        const hitMine = (state.mines || []).find(m => !m.triggered && m.r === r && m.c === c);
+        if (hitMine) {
+          hitMine.triggered = true;
+          state.lastRevealedAiShot = { r, c };
+        }
+
+        if (result.outcome === 'killed') {
+          state.aiScore += result.unit.points;
+          if (typeof SoundFX !== 'undefined' && SoundFX.playCannonHit) SoundFX.playCannonHit();
+          setTimeout(() => {
+            if (typeof SoundFX !== 'undefined' && SoundFX.playScore) SoundFX.playScore();
+          }, 140);
+          showToast(
+            hitMine
+              ? `${t('toastMineTriggered')} ${t('toastAiHit', getSoldierName(result.unit), result.unit.points)}`
+              : t('toastAiHit', getSoldierName(result.unit), result.unit.points)
+          );
+        } else if (result.outcome === 'wounded') {
+          if (typeof SoundFX !== 'undefined' && SoundFX.playCannonHit) SoundFX.playCannonHit();
+          showToast(
+            hitMine
+              ? `${t('toastMineTriggered')} ${t('toastAiWounded', getSoldierName(result.unit))}`
+              : t('toastAiWounded', getSoldierName(result.unit))
+          );
+        } else {
+          if (typeof SoundFX !== 'undefined' && SoundFX.playCannonMiss) SoundFX.playCannonMiss();
+          showToast(hitMine ? `${t('toastMineTriggered')} ${t('toastAiMiss')}` : t('toastAiMiss'));
+        }
       }
-    }
-  }
-
-  if (targets.length > 0 && state.aiShotsLeft > 0) {
-    const [r, c] = targets[Math.floor(Math.random() * targets.length)];
-    state.aiShotsLeft--;
-    const result = applyShotToBoard(state.myBoard, r, c);
-
-    if (result.outcome === 'killed') {
-      state.aiScore += result.unit.points;
-      SoundFX.playCannonHit();
-      setTimeout(() => SoundFX.playScore(), 140);
-      showToast(t('toastAiHit', getSoldierName(result.unit), result.unit.points));
-    } else if (result.outcome === 'wounded') {
-      SoundFX.playCannonHit();
-      showToast(t('toastAiWounded', getSoldierName(result.unit)));
-    } else {
-      SoundFX.playCannonMiss();
-      showToast(t('toastAiMiss'));
     }
   }
 
   renderBattle();
   if (checkGameOver()) return;
 
+  tickJammers();
+  tickTeamProjects();
   state.turn = 'player';
   renderBattle();
 }
@@ -724,6 +863,8 @@ function checkGameOver() {
 }
 
 function endGame(emoji, reason) {
+  clearTimeout(state.aiTimer);
+  closeUnitPopover();
   state.phase = 'over';
   document.getElementById('result-emoji').textContent = emoji;
   document.getElementById('result-title').textContent = reason;
@@ -738,13 +879,17 @@ function endGame(emoji, reason) {
 // =====================================================
 function initTacticalRoundState() {
   const cfg = getCurrentConfig();
-  state.actionMode = 'shoot'; // 'shoot' | 'scout' | 'jam' | 'mine' | 'move'
+  state.activeMode = 'shoot';
+  state.selectedSniper = false;
+  state.selectedUnitCell = null;
   state.scoutUsesLeft = cfg.scoutUses || 0;
   state.jamUsesLeft = cfg.jamUses || 0;
   state.rangerMovesLeft = cfg.rangerMoves || 0;
-  state.jammers = []; // { r1, c1, r2, c2, turnsLeft }
-  state.mines = [];   // { r, c, triggered }
-  state.selectedRanger = null; // { r, c }
+  state.jammers = [];
+  state.mines = [];
+  state.aiMines = [];
+  state.selectedRanger = null;
+  state.lastRevealedAiShot = null;
 }
 
 function getBoxBounds(size, boxDim, topR, leftC) {
@@ -810,8 +955,6 @@ function performScoutScan(topR, leftC) {
   }
 
   state.scoutUsesLeft--;
-  state.actionMode = 'shoot';
-
   if (jammedAny) {
     showToast(t('toastScoutJammed', visibleEnemyCount));
   } else {
@@ -830,10 +973,9 @@ function performEngineerJam(topR, leftC) {
   const bounds = getBoxBounds(state.aiBoard.length, cfg.jamArea || 2, topR, leftC);
   state.jammers.push({
     ...bounds,
-    turnsLeft: 2,
+    turnsLeft: 3,
   });
   state.jamUsesLeft--;
-  state.actionMode = 'shoot';
   showToast(t('toastJamPlaced'));
   return true;
 }
@@ -850,13 +992,12 @@ function performEngineerMine(r, c) {
   }
 
   state.mines.push({ r, c, triggered: false });
-  state.actionMode = 'shoot';
   showToast(t('toastMinePlaced'));
   return true;
 }
 
 // =====================================================
-//  Step 3B: Ranger Movement, General Sacrifice & Turn Flow
+//  Step 3B: Ranger Movement, General Sacrifice & Popover
 // =====================================================
 function canRangerMoveTo(board, fromR, fromC, toR, toC) {
   if (fromR === toR && fromC === toC) return false;
@@ -868,16 +1009,9 @@ function canRangerMoveTo(board, fromR, fromC, toR, toC) {
     return false;
   }
 
-  // به خانه‌هایی که قبلاً شلیک خورده‌اند نمی‌رود
   if (toCell.shot || toCell.dead) return false;
-
-  // خانه خالی باشد
   if (!toCell.soldier) return true;
-
-  // یا ژنرال خودی باشد تا تکاور جایش را بگیرد و فدا شود
-  if (toCell.soldier.id === 'general' && !toCell.dead) {
-    return true;
-  }
+  if (toCell.soldier.id === 'general' && !toCell.dead) return true;
 
   return false;
 }
@@ -897,21 +1031,18 @@ function executeRangerMove(fromR, fromC, toR, toC) {
   const rangerMaxHp = rangerCell.maxHp;
   const rangerWounded = rangerCell.wounded;
 
-  // اگر هدف ژنرال خودی است: تکاور جای ژنرال می‌رود و فدا می‌شود
   if (targetCell.soldier && targetCell.soldier.id === 'general') {
     const generalUnit = targetCell.soldier;
     const generalHp = targetCell.hp;
     const generalMaxHp = targetCell.maxHp;
     const generalWounded = targetCell.wounded;
 
-    // ژنرال به خانه امن‌تر می‌رود
     rangerCell.soldier = generalUnit;
     rangerCell.hp = generalHp;
     rangerCell.maxHp = generalMaxHp;
     rangerCell.wounded = generalWounded;
     rangerCell.dead = false;
 
-    // تکاور در خانه هدف فدا می‌شود
     targetCell.soldier = rangerUnit;
     targetCell.hp = 0;
     targetCell.maxHp = rangerMaxHp;
@@ -921,13 +1052,12 @@ function executeRangerMove(fromR, fromC, toR, toC) {
 
     state.rangerMovesLeft--;
     state.selectedRanger = null;
-    state.actionMode = 'shoot';
+    state.activeMode = 'shoot';
     recalculateBoardHealth(board);
     showToast(t('toastRangerSacrificedForGeneral'));
     return true;
   }
 
-  // جابه‌جایی عادی به خانه خالی
   targetCell.soldier = rangerUnit;
   targetCell.hp = rangerHp;
   targetCell.maxHp = rangerMaxHp;
@@ -942,21 +1072,11 @@ function executeRangerMove(fromR, fromC, toR, toC) {
 
   state.rangerMovesLeft--;
   state.selectedRanger = null;
-  state.actionMode = 'shoot';
+  state.activeMode = 'shoot';
   recalculateBoardHealth(board);
   showToast(t('toastRangerMoved', state.rangerMovesLeft));
   return true;
 }
-
-window.onLangChange = function () {
-  if (state.phase === 'place') {
-    renderRoster();
-    renderPlaceBoard();
-    updatePlaceControls();
-  } else if (state.phase === 'battle') {
-    renderBattle();
-  }
-};
 
 function closeUnitPopover() {
   state.selectedUnitCell = null;
@@ -1033,3 +1153,397 @@ function showUnitPopover(r, c, cellEl, unitId) {
   pop.style.left = `${Math.round(left)}px`;
   pop.style.top = `${Math.round(top)}px`;
 }
+
+document.addEventListener('click', (e) => {
+  const pop = document.getElementById('unit-popover');
+  if (!pop) return;
+  if (!pop.contains(e.target) && !e.target.closest('#my-battle-board .cell')) {
+    closeUnitPopover();
+    if (state.phase === 'battle') renderBattle();
+  }
+});
+
+// =====================================================
+//  Step 4: Team Tactical Projects (Drone & Hypersonic Missile)
+// =====================================================
+const TACTICAL_PROJECTS = {
+  dronePlus: {
+    id: 'dronePlus',
+    requiredUnits: ['sergeant', 'soldier'],
+    turnsRequired: 2,
+  },
+  hypersonicMissile: {
+    id: 'hypersonicMissile',
+    requiredUnits: ['engineer', 'commander', 'lieutenant'],
+    turnsRequired: 3,
+  },
+};
+
+function initTeamProjectsState() {
+  state.projects = {
+    dronePlus: { active: false, turnsLeft: 0, ready: false },
+    hypersonicMissile: { active: false, turnsLeft: 0, ready: false },
+  };
+  state.aiProjects = {
+    dronePlus: { active: false, turnsLeft: 0, ready: false },
+    hypersonicMissile: { active: false, turnsLeft: 0, ready: false },
+  };
+  state.armedProject = null;
+}
+
+function hasRequiredTeamUnits(board, unitIds) {
+  return unitIds.every(unitId => hasUnitAlive(board, unitId));
+}
+
+function getProjectTitle(projectId) {
+  if (projectId === 'dronePlus') {
+    return currentLang === 'fa' ? 'پهپاد' : 'Drone';
+  }
+  if (projectId === 'hypersonicMissile') {
+    return currentLang === 'fa' ? 'موشک هایپرسونیک' : 'Hypersonic Missile';
+  }
+  return projectId;
+}
+
+function startTeamProject(projectId) {
+  const def = TACTICAL_PROJECTS[projectId];
+  if (!def || !state.projects) return false;
+
+  const proj = state.projects[projectId];
+  if (!hasRequiredTeamUnits(state.myBoard, def.requiredUnits)) {
+    showToast(t('toastProjectMissingUnits'));
+    return false;
+  }
+  if (proj.active || proj.ready) {
+    showToast(t('toastProjectAlreadyRunning'));
+    return false;
+  }
+
+  proj.active = true;
+  proj.turnsLeft = def.turnsRequired;
+  proj.ready = false;
+  showToast(t('toastProjectStarted', getProjectTitle(projectId), def.turnsRequired));
+  return true;
+}
+
+function armTeamProject(projectId) {
+  const def = TACTICAL_PROJECTS[projectId];
+  const proj = state.projects?.[projectId];
+  if (!def || !proj || !proj.ready) return false;
+
+  if (!hasRequiredTeamUnits(state.myBoard, def.requiredUnits)) {
+    state.projects[projectId] = { active: false, turnsLeft: 0, ready: false };
+    state.armedProject = null;
+    showToast(t('toastProjectMissingUnits'));
+    return false;
+  }
+
+  state.armedProject = projectId;
+  state.selectedRanger = null;
+  state.selectedSniper = false;
+  state.activeMode = 'shoot';
+  closeUnitPopover();
+  showToast(
+    currentLang === 'fa'
+      ? `${getProjectTitle(projectId)} مسلح شد؛ خانه هدف را روی زمین حریف انتخاب کن`
+      : `${getProjectTitle(projectId)} armed; pick a target cell on enemy board`
+  );
+  renderBattle();
+  return true;
+}
+
+function tickTeamProjects() {
+  if (!state.projects) return;
+  const isFa = currentLang === 'fa';
+
+  Object.keys(TACTICAL_PROJECTS).forEach(projectId => {
+    const def = TACTICAL_PROJECTS[projectId];
+    const proj = state.projects[projectId];
+    if (!proj || (!proj.active && !proj.ready)) return;
+
+    if (!hasRequiredTeamUnits(state.myBoard, def.requiredUnits)) {
+      proj.active = false;
+      proj.turnsLeft = 0;
+      proj.ready = false;
+      if (state.armedProject === projectId) {
+        state.armedProject = null;
+      }
+      showToast(
+        isFa
+          ? `پروژه «${getProjectTitle(projectId)}» به دلیل کشته شدن نیروی کلیدی لغو شد!`
+          : `Project "${getProjectTitle(projectId)}" canceled because a required unit died!`
+      );
+      return;
+    }
+
+    if (proj.active && !proj.ready) {
+      proj.turnsLeft = Math.max(0, proj.turnsLeft - 1);
+      if (proj.turnsLeft === 0) {
+        proj.active = false;
+        proj.ready = true;
+        showToast(
+          isFa
+            ? `پروژه «${getProjectTitle(projectId)}» آماده شلیک شد!`
+            : `Project "${getProjectTitle(projectId)}" is ready to fire!`
+        );
+      }
+    }
+  });
+}
+
+function getStrikePlanForProject(board, projectId, r, c) {
+  const size = board.length;
+  const lethal = [];
+  const wound = [];
+
+  const pushIfValid = (list, nr, nc) => {
+    if (nr >= 0 && nr < size && nc >= 0 && nc < size) {
+      list.push([nr, nc]);
+    }
+  };
+
+  if (projectId === 'dronePlus') {
+    pushIfValid(lethal, r, c);
+    [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ].forEach(([dr, dc]) => pushIfValid(wound, r + dr, c + dc));
+    return { lethal, wound };
+  }
+
+  if (projectId === 'hypersonicMissile') {
+    [
+      [0, 0],
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ].forEach(([dr, dc]) => pushIfValid(lethal, r + dr, c + dc));
+    [
+      [-1, -1],
+      [-1, 1],
+      [1, -1],
+      [1, 1],
+    ].forEach(([dr, dc]) => pushIfValid(wound, r + dr, c + dc));
+    return { lethal, wound };
+  }
+
+  pushIfValid(lethal, r, c);
+  return { lethal, wound };
+}
+
+function applyLethalStrikeToCell(board, r, c) {
+  const cell = board[r][c];
+  if (!cell.soldier || cell.dead) {
+    cell.shot = true;
+    return { gained: 0, hit: false };
+  }
+
+  cell.shot = true;
+  cell.hp = 0;
+  cell.dead = true;
+  cell.wounded = false;
+  const killedUnit = cell.soldier;
+
+  if (killedUnit.id === 'medic') {
+    recalculateBoardHealth(board);
+  }
+
+  return { gained: killedUnit.points || 0, hit: true };
+}
+
+function applyWoundStrikeToCell(board, r, c) {
+  const cell = board[r][c];
+  if (!cell.soldier || cell.dead) {
+    cell.shot = true;
+    return { gained: 0, hit: false };
+  }
+
+  const res = applyShotToBoard(board, r, c);
+  if (res.outcome === 'killed') {
+    return { gained: res.unit.points || 0, hit: true };
+  }
+  return { gained: 0, hit: res.outcome === 'wounded' };
+}
+
+function fireArmedProjectAt(r, c) {
+  const projectId = state.armedProject;
+  if (!projectId || !state.projects?.[projectId]?.ready) return false;
+  if (state.myShotsLeft <= 0) return false;
+
+  const def = TACTICAL_PROJECTS[projectId];
+  if (!hasRequiredTeamUnits(state.myBoard, def.requiredUnits)) {
+    state.projects[projectId] = { active: false, turnsLeft: 0, ready: false };
+    state.armedProject = null;
+    showToast(t('toastProjectMissingUnits'));
+    return false;
+  }
+
+  const plan = getStrikePlanForProject(state.aiBoard, projectId, r, c);
+
+  state.myShotsLeft--;
+  state.projects[projectId].ready = false;
+  state.armedProject = null;
+
+  let hitAny = false;
+  let gainedScore = 0;
+
+  plan.lethal.forEach(([tr, tc]) => {
+    const out = applyLethalStrikeToCell(state.aiBoard, tr, tc);
+    if (out.hit) hitAny = true;
+    gainedScore += out.gained;
+  });
+
+  plan.wound.forEach(([tr, tc]) => {
+    const out = applyWoundStrikeToCell(state.aiBoard, tr, tc);
+    if (out.hit) hitAny = true;
+    gainedScore += out.gained;
+  });
+
+  state.myScore += gainedScore;
+  if (hitAny) {
+    if (typeof SoundFX !== 'undefined' && SoundFX.playCannonHit) SoundFX.playCannonHit();
+    if (gainedScore > 0) {
+      setTimeout(() => {
+        if (typeof SoundFX !== 'undefined' && SoundFX.playScore) SoundFX.playScore();
+      }, 140);
+    }
+  } else if (typeof SoundFX !== 'undefined' && SoundFX.playCannonMiss) {
+    SoundFX.playCannonMiss();
+  }
+
+  showToast(
+    currentLang === 'fa'
+      ? `${getProjectTitle(projectId)} شلیک شد! (+${gainedScore} امتیاز)`
+      : `${getProjectTitle(projectId)} launched! (+${gainedScore} pts)`
+  );
+
+  renderBattle();
+  if (checkGameOver()) return true;
+
+  state.turn = 'ai';
+  renderBattle();
+  clearTimeout(state.aiTimer);
+  state.aiTimer = setTimeout(handleAiShot, AI_RESPONSE_DELAY_MS);
+  return true;
+}
+
+// =====================================================
+//  Step 5: AI Bot Tactics & Fair Counterplay
+// =====================================================
+function getAiBotTarget(board) {
+  const woundedTargets = [];
+  const unexploredTargets = [];
+
+  for (let r = 0; r < board.length; r++) {
+    for (let c = 0; c < board[r].length; c++) {
+      const cell = board[r][c];
+      if (cell.dead) continue;
+      if (cell.soldier && cell.wounded) {
+        woundedTargets.push([r, c]);
+      } else if (!cell.shot) {
+        unexploredTargets.push([r, c]);
+      }
+    }
+  }
+
+  // اولویت با تمام کردن نیروهای نیم‌جانی است که در زمین زنده مانده‌اند
+  if (woundedTargets.length > 0) {
+    return woundedTargets[Math.floor(Math.random() * woundedTargets.length)];
+  }
+  if (unexploredTargets.length > 0) {
+    return unexploredTargets[Math.floor(Math.random() * unexploredTargets.length)];
+  }
+  return null;
+}
+
+function updateAiBotProjects() {
+  if (!state.aiProjects) return;
+
+  Object.keys(TACTICAL_PROJECTS).forEach(projectId => {
+    const def = TACTICAL_PROJECTS[projectId];
+    const proj = state.aiProjects[projectId];
+    if (!proj) return;
+
+    if (!hasRequiredTeamUnits(state.aiBoard, def.requiredUnits)) {
+      proj.active = false;
+      proj.turnsLeft = 0;
+      proj.ready = false;
+      return;
+    }
+
+    if (!proj.active && !proj.ready && Math.random() < 0.35) {
+      proj.active = true;
+      proj.turnsLeft = def.turnsRequired;
+      proj.ready = false;
+      return;
+    }
+
+    if (proj.active && !proj.ready) {
+      proj.turnsLeft = Math.max(0, proj.turnsLeft - 1);
+      if (proj.turnsLeft === 0) {
+        proj.active = false;
+        proj.ready = true;
+      }
+    }
+  });
+}
+
+function tryFireReadyAiProject() {
+  if (!state.aiProjects || state.aiShotsLeft <= 0) return false;
+
+  const readyId = ['hypersonicMissile', 'dronePlus'].find(
+    id => state.aiProjects[id]?.ready && hasRequiredTeamUnits(state.aiBoard, TACTICAL_PROJECTS[id].requiredUnits)
+  );
+  if (!readyId) return false;
+
+  const center = getAiBotTarget(state.myBoard);
+  if (!center) return false;
+
+  const [r, c] = center;
+  const plan = getStrikePlanForProject(state.myBoard, readyId, r, c);
+
+  state.aiShotsLeft--;
+  state.aiProjects[readyId].ready = false;
+
+  let gainedScore = 0;
+  let hitAny = false;
+
+  plan.lethal.forEach(([tr, tc]) => {
+    const out = applyLethalStrikeToCell(state.myBoard, tr, tc);
+    if (out.hit) hitAny = true;
+    gainedScore += out.gained;
+  });
+
+  plan.wound.forEach(([tr, tc]) => {
+    const out = applyWoundStrikeToCell(state.myBoard, tr, tc);
+    if (out.hit) hitAny = true;
+    gainedScore += out.gained;
+  });
+
+  state.aiScore += gainedScore;
+  if (hitAny && typeof SoundFX !== 'undefined' && SoundFX.playCannonHit) {
+    SoundFX.playCannonHit();
+  } else if (typeof SoundFX !== 'undefined' && SoundFX.playCannonMiss) {
+    SoundFX.playCannonMiss();
+  }
+
+  showToast(
+    currentLang === 'fa'
+      ? `حریف از «${getProjectTitle(readyId)}» استفاده کرد! (+${gainedScore} امتیاز برای حریف)`
+      : `Enemy launched "${getProjectTitle(readyId)}"! (+${gainedScore} pts to enemy)`
+  );
+  return true;
+}
+
+window.onLangChange = function () {
+  if (state.phase === 'place') {
+    renderRoster();
+    renderPlaceBoard();
+    updatePlaceControls();
+  } else if (state.phase === 'battle') {
+    renderBattle();
+  }
+};

@@ -306,6 +306,11 @@ html, body {
   background: var(--primary-soft);
 }
 
+.soldier-card.locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .card-pts {
   position: absolute;
   top: 4px;
@@ -320,6 +325,7 @@ html, body {
 
 .card-icon { font-size: 22px; margin-top: 4px; }
 .card-name { font-size: 11px; font-weight: 700; text-align: center; }
+.card-cap { font-size: 10px; color: var(--muted); font-weight: 700; }
 
 /* ---------- جدول ۴×۴ ---------- */
 .board-4x4 {
@@ -347,6 +353,8 @@ html, body {
   user-select: none;
   cursor: pointer;
   overflow: hidden;
+  background: transparent;
+  font-family: inherit;
   transition: transform 0.08s, border-color 0.12s, background 0.12s;
 }
 
@@ -569,9 +577,7 @@ html, body {
 .final-scores span { display: block; font-size: 12px; color: var(--muted); }
 .final-scores strong { font-size: 22px; font-weight: 800; }
 
-/* ---------- Ghost & Toast ---------- */
-
-
+/* ---------- Toast & Unit Popover ---------- */
 .toast {
   position: fixed;
   top: 14px;
@@ -585,7 +591,8 @@ html, body {
   font-weight: 600;
   z-index: 1500;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
-  white-space: nowrap;
+  max-width: 92vw;
+  text-align: center;
 }
 
 .cell.selected-unit {
@@ -622,4 +629,9 @@ html, body {
   color: var(--text);
   cursor: pointer;
   text-align: start;
+}
+
+.unit-popover-btn:active {
+  background: var(--primary);
+  color: #ffffff;
 }
